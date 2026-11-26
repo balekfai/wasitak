@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, useFetch, Link, useRoute, useMe, useCart, useAction, useToast, Async, Field, Input, Img, Stars, Status, ORDER_STATUS, money, dt, homeFor, Loading } from './common';
 import { AdBanner } from './ads';
+import { Icon } from './icons';
 
 
 // ================= الهيكل =================
@@ -11,22 +12,22 @@ export function BuyerLayout({ children }: { children: React.ReactNode }) {
   const [gov, setGov] = useState(() => { try { return localStorage.getItem('ws_gov') || ''; } catch { return ''; } });
   useEffect(() => { try { localStorage.setItem('ws_gov', gov); } catch {} }, [gov]);
   const u = me?.user;
-  const nav = [['/', '🏠', 'الرئيسية'], ['/shop', '🗂️', 'الأقسام'], ['/cart', '🛒', 'السلة'], ['/orders', '📦', 'طلباتي'], [u ? '/account' : '/login', '👤', u ? 'حسابي' : 'دخول']];
+  const nav = [['/', 'home', 'الرئيسية'], ['/shop', 'grid', 'الأقسام'], ['/cart', 'cart', 'السلة'], ['/orders', 'box', 'طلباتي'], [u ? '/account' : '/login', 'user', u ? 'حسابي' : 'دخول']];
   return <>
     <header className="topbar"><div className="wrap">
       <Link href="/" className="logo">وسيط<b>ك</b></Link>
       <form className="search" role="search" onSubmit={e => { e.preventDefault(); go('/shop?q=' + encodeURIComponent(q)); }}>
         <input aria-label="بحث" placeholder="ابحث عن منتج أو متجر…" value={q} onChange={e => setQ(e.target.value)} /><button type="submit">بحث</button></form>
-      <Link href="/cart" className="iconbtn hide-m" aria-label="السلة">🛒<span className="hide-m">السلة</span>{cart.count > 0 && <span className="cartbadge">{cart.count}</span>}</Link>
-      {u ? <Link href={homeFor(u) === '/' ? '/account' : homeFor(u)} className="iconbtn hide-m">👤 {u.full_name.split(' ')[0]}</Link> : <Link href="/login" className="iconbtn hide-m">دخول / تسجيل</Link>}
+      <Link href="/cart" className="iconbtn hide-m" aria-label="السلة"><Icon name="cart" /><span className="hide-m">السلة</span>{cart.count > 0 && <span className="cartbadge">{cart.count}</span>}</Link>
+      {u ? <Link href={homeFor(u) === '/' ? '/account' : homeFor(u)} className="iconbtn hide-m"><Icon name="user" /> {u.full_name.split(' ')[0]}</Link> : <Link href="/login" className="iconbtn hide-m">دخول / تسجيل</Link>}
     </div></header>
-    <div className="govbar"><div className="wrap"><span>📍 التوصيل إلى:</span>
+    <div className="govbar"><div className="wrap"><span className="row" style={{ gap: 4 }}><Icon name="pin" size={16} /> التوصيل إلى:</span>
       <select aria-label="المحافظة" value={gov} onChange={e => setGov(e.target.value)}><option value="">كل المحافظات</option>{govs.data?.governorates.map((g: any) => <option key={g.id} value={g.id}>{g.name_ar}</option>)}</select>
     </div></div>
     <main className="wrap" style={{ paddingTop: 16 }}>{children}</main>
     <footer className="footer wrap">وسيطك — منصة التجارة والوساطة الرقمية · الدفع عند الاستلام</footer>
     <nav className="bottomnav" aria-label="التنقل">{nav.map(([h, i, l]) =>
-      <Link key={h} href={h} className={path === h ? 'on' : ''}><span className="bi">{i}</span>{l}{h === '/cart' && cart.count > 0 && <span className="cartbadge" style={{ left: '28%' }}>{cart.count}</span>}</Link>)}</nav>
+      <Link key={h} href={h} className={path === h ? 'on' : ''}><span className="bi"><Icon name={i} size={22} /></span>{l}{h === '/cart' && cart.count > 0 && <span className="cartbadge" style={{ left: '28%' }}>{cart.count}</span>}</Link>)}</nav>
   </>;
 }
 
@@ -38,7 +39,7 @@ export function ProductCard({ p }: { p: any }) {
       <span className="price num">{money(p.price, p.currency)}</span><span className="muted small">{p.shop_name}</span>
       {!p.in_stock && <span className="badge bad">نفدت الكمية</span>}</div></Link>;
 }
-const CAT_ICONS: Record<string, string> = { pharmacies: '💊', 'men-clothing': '👔', 'women-clothing': '👗', 'kids-clothing': '🧒', electronics: '📱', 'perfumes-cosmetics': '🧴', 'home-kitchen': '🍳', groceries: '🛒', 'shoes-bags': '👜', 'auto-supplies': '🚗' };
+const CAT_ICONS: Record<string, string> = { pharmacies: 'pill', 'men-clothing': 'shirt', 'women-clothing': 'dress', 'kids-clothing': 'baby', electronics: 'phone', 'perfumes-cosmetics': 'spray', 'home-kitchen': 'cooking', groceries: 'cart', 'shoes-bags': 'bag', 'auto-supplies': 'car' };
 
 // ================= الرئيسية =================
 export function Home() {
@@ -48,7 +49,7 @@ export function Home() {
 
     <section className="hero"><h1>كل ما تحتاجه من تجار موثوقين</h1><p style={{ margin: 0 }}>اطلب بسهولة، وادفع عند الاستلام، وتابع طلبك حتى باب بيتك.</p></section>
     <h2>الأقسام</h2>
-    <div className="cat-tiles">{d.categories.map((c: any) => <Link key={c.id} href={'/shop?category=' + c.slug} className="cat-tile"><span className="ico">{CAT_ICONS[c.slug] || '🛍️'}</span>{c.name_ar}</Link>)}</div>
+    <div className="cat-tiles">{d.categories.map((c: any) => <Link key={c.id} href={'/shop?category=' + c.slug} className="cat-tile"><span className="ico"><Icon name={CAT_ICONS[c.slug] || 'bag'} size={30} /></span>{c.name_ar}</Link>)}</div>
     <h2 style={{ marginTop: 24 }}>أحدث المنتجات</h2>
     {d.latest.length ? <div className="pgrid">{d.latest.map((p: any) => <ProductCard key={p.id} p={p} />)}</div>
       : <div className="card empty">لا توجد منتجات منشورة بعد. عند اعتماد التجار لمنتجاتهم ستظهر هنا.</div>}
@@ -56,10 +57,22 @@ export function Home() {
 }
 
 // ================= المتجر والبحث =================
+
+function PriceFilter({ minP, maxP, onApply }: { minP: string; maxP: string; onApply: (a: string, b: string) => void }) {
+  const [a, setA] = useState(minP); const [b, setB] = useState(maxP);
+  useEffect(() => { setA(minP); setB(maxP); }, [minP, maxP]);
+  return <form className="row pricefilter" onSubmit={e => { e.preventDefault(); onApply(a, b); }}>
+    <span className="bold small">السعر:</span>
+    <input className="input" inputMode="numeric" aria-label="من سعر" placeholder="من" value={a} onChange={e => setA(e.target.value.replace(/[^0-9.]/g, ''))} />
+    <input className="input" inputMode="numeric" aria-label="إلى سعر" placeholder="إلى" value={b} onChange={e => setB(e.target.value.replace(/[^0-9.]/g, ''))} />
+    <button className="btn sm" type="submit">تطبيق</button>
+    {(minP || maxP) && <button className="btn ghost sm" type="button" onClick={() => onApply('', '')}>مسح</button>}
+  </form>;
+}
 export function Shop() {
-  const { search, go } = useRoute(); const cat = search.get('category') || ''; const q = search.get('q') || ''; const sort = search.get('sort') || 'new'; const page = Number(search.get('page') || 1);
+  const { search, go } = useRoute(); const cat = search.get('category') || ''; const q = search.get('q') || ''; const sort = search.get('sort') || 'new'; const minP = search.get('min_price') || ''; const maxP = search.get('max_price') || ''; const page = Number(search.get('page') || 1);
   const cats = useFetch<any>('/public/categories');
-  const qs = new URLSearchParams({ ...(cat && { category: cat }), ...(q && { q }), sort, page: String(page) }).toString();
+  const qs = new URLSearchParams({ ...(cat && { category: cat }), ...(q && { q }), ...(minP && { min_price: minP }), ...(maxP && { max_price: maxP }), sort, page: String(page) }).toString();
   const r = useFetch<any>('/public/products?' + qs);
   const set = (k: string, v: string) => { const s = new URLSearchParams(search); v ? s.set(k, v) : s.delete(k); if (k !== 'page') s.delete('page'); go('/shop?' + s.toString()); };
   const tops = cats.data?.categories.filter((c: any) => !c.parent_id) || [];
@@ -69,6 +82,7 @@ export function Shop() {
     <div className="chips" role="tablist" aria-label="الأقسام"><button className={'chip' + (!cat ? ' on' : '')} onClick={() => set('category', '')}>الكل</button>
       {tops.map((c: any) => <button key={c.id} className={'chip' + (cat === c.slug || active?.parent_id === c.id ? ' on' : '')} onClick={() => set('category', c.slug)}>{c.name_ar}</button>)}</div>
     {children.length > 0 && <div className="chips">{children.map((c: any) => <button key={c.id} className={'chip' + (cat === c.slug ? ' on' : '')} onClick={() => set('category', c.slug)}>{c.name_ar}</button>)}</div>}
+    <PriceFilter minP={minP} maxP={maxP} onApply={(a, b) => { const s = new URLSearchParams(search); a ? s.set('min_price', a) : s.delete('min_price'); b ? s.set('max_price', b) : s.delete('max_price'); s.delete('page'); go('/shop?' + s.toString()); }} />
     <div className="row between" style={{ margin: '8px 0 12px' }}><span className="muted">{q ? `نتائج «${q}» — ` : ''}{r.data ? `${r.data.total} منتج` : ''}</span>
       <select className="input" style={{ width: 'auto' }} aria-label="الترتيب" value={sort} onChange={e => set('sort', e.target.value)}>
         <option value="new">الأحدث</option><option value="price_asc">الأرخص</option><option value="price_desc">الأغلى</option><option value="rating">الأعلى تقييماً</option></select></div>
@@ -100,7 +114,7 @@ export function ProductPage({ id }: { id: string }) {
           {stock > 0 ? <div className="row"><div className="qty"><button aria-label="نقص" onClick={() => setQty(q => Math.max(1, q - 1))}>−</button><span className="num">{qty}</span><button aria-label="زيادة" onClick={() => setQty(q => Math.min(stock, q + 1))}>+</button></div>
             <span className={'small ' + (stock <= 3 ? 'bold' : 'muted')} style={stock <= 3 ? { color: 'var(--danger)' } : undefined}>{stock <= 3 ? `متبقي ${stock} فقط` : 'متوفر'}</span></div>
             : <div className="alert bad">نفدت الكمية</div>}
-          <div className="row"><button className="btn grow" disabled={stock <= 0} onClick={() => { cart.add(addLine()); toast('أضيف إلى السلة'); }}>🛒 إضافة للسلة</button>
+          <div className="row"><button className="btn grow" disabled={stock <= 0} onClick={() => { cart.add(addLine()); toast('أضيف إلى السلة'); }}><Icon name="cart" size={18} /> إضافة للسلة</button>
             <button className="btn accent grow" disabled={stock <= 0} onClick={() => { cart.add(addLine()); go('/checkout'); }}>شراء الآن</button></div>
           <div className="small muted">السعر شامل · رسوم التوصيل تُحتسب عند إتمام الطلب · الدفع عند الاستلام</div>
           {p.description && <div className="card flat"><h3>الوصف</h3><p style={{ whiteSpace: 'pre-wrap', margin: 0 }}>{p.description}</p></div>}
@@ -186,7 +200,7 @@ function TrackMap({ id }: { id: string }) {
     else { marker.current.setLatLng(pos); map.current.panTo(pos); }
   }, [t]);
   if (!t?.active) return null;
-  return <div className="card stack"><h3>🛵 تتبع المندوب مباشرة</h3>
+  return <div className="card stack"><h3 className="row" style={{ gap: 6 }}><Icon name="truck" /> تتبع المندوب مباشرة</h3>
     {t.location ? <><div className="mapbox" ref={box}>{!(window as any).L && <span className="muted">تعذر تحميل الخريطة</span>}</div>
       <div className="small muted">آخر تحديث: {dt(t.location.recorded_at)} · <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${t.location.lat}&mlon=${t.location.lng}#map=16/${t.location.lat}/${t.location.lng}`}>فتح في OpenStreetMap</a></div></>
       : <div className="alert">المندوب في الطريق، وسيظهر موقعه فور مشاركته.</div>}</div>;
@@ -195,7 +209,7 @@ function TrackMap({ id }: { id: string }) {
 export function OrderDetail({ id }: { id: string }) {
   const r = useFetch<any>('/orders/' + id); const { run, busy } = useAction(); const { search } = useRoute();
   return <Async r={r}>{d => { const o = d.order; return <div className="stack">
-    {search.get('new') && <div className="alert ok">✅ تم استلام طلبك بنجاح. رقم الطلب <b className="num">{o.order_number}</b> — سنتواصل معك قريباً.</div>}
+    {search.get('new') && <div className="alert ok"><Icon name="check-circle" /> تم استلام طلبك بنجاح. رقم الطلب <b className="num">{o.order_number}</b> — سنتواصل معك قريباً.</div>}
     <div className="row between"><h1 style={{ margin: 0 }}>طلب <span className="num">{o.order_number}</span></h1><Status map={ORDER_STATUS} v={o.status} /></div>
     <TrackMap id={id} />
     <div className="two" style={{ alignItems: 'start' }}>
@@ -204,7 +218,7 @@ export function OrderDetail({ id }: { id: string }) {
         <div className="row between"><span>التوصيل</span><span className="num">{money(o.delivery_fee, o.currency)}</span></div><div className="row between"><b>الإجمالي</b><b className="price num">{money(o.total, o.currency)}</b></div>
         <div className="muted small">الدفع: عند الاستلام</div></div>
       <div className="stack"><div className="card stack"><h3>التوصيل</h3><div>{o.recipient_name} · <span className="num" dir="ltr">{o.recipient_phone}</span></div><div className="muted">{o.governorate} — {o.address_detail}</div>
-        {d.agent && <div className="row between"><span>🛵 المندوب: <b>{d.agent.full_name}</b></span><a className="btn sm secondary" href={'tel:' + d.agent.phone}>📞 اتصال</a></div>}</div>
+        {d.agent && <div className="row between"><span><Icon name="truck" size={16} /> المندوب: <b>{d.agent.full_name}</b></span><a className="btn sm secondary" href={'tel:' + d.agent.phone}><Icon name="phone-call" size={16} /> اتصال</a></div>}</div>
         <div className="card"><h3>سجل الحالات</h3><ul className="timeline">{d.history.map((h: any, i: number) => <li key={i}><Status map={ORDER_STATUS} v={h.to_status} /> <span className="muted small">{dt(h.created_at)}</span></li>)}</ul></div>
         {['new', 'pending_confirmation', 'confirmed'].includes(o.status) && <button className="btn danger" disabled={busy} onClick={() => confirm('إلغاء الطلب؟') && run(() => api(`/orders/${id}/cancel`, { method: 'POST', body: {} }), 'تم إلغاء الطلب').then(() => r.reload())}>إلغاء الطلب</button>}</div></div></div>; }}</Async>;
 }

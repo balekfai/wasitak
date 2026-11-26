@@ -2,19 +2,20 @@ import React, { useState } from 'react';
 import { api, useFetch, Link, useRoute, useMe, useAction, Async, Field, Input, Img, Status, Stat, Modal, ORDER_STATUS, PRODUCT_STATUS, MERCHANT_STATUS, money, dt, match } from './common';
 import { DashShell, type NavItem } from './shell';
 import { AdminAds } from './ads';
+import { Icon } from './icons';
 
 const ALL_NAV: (NavItem & { perm?: string })[] = [
-  { href: '/admin', icon: '📊', label: 'لوحة المعلومات', section: 'عام' },
-  { href: '/admin/orders', icon: '📦', label: 'الطلبات', perm: 'orders.view', section: 'العمليات' },
-  { href: '/admin/products', icon: '🛍️', label: 'مراجعة المنتجات', perm: 'products.review', section: 'العمليات' },
-  { href: '/admin/merchants', icon: '🏪', label: 'التجار', perm: 'merchants.review', section: 'العمليات' },
-  { href: '/admin/ads', icon: '📢', label: 'الإعلانات', perm: 'ads.manage', section: 'العمليات' },
-  { href: '/admin/categories', icon: '🗂️', label: 'الأقسام', perm: 'categories.manage', section: 'الكتالوج' },
-  { href: '/admin/pricing', icon: '🏷️', label: 'التسعير وأسعار الصرف', perm: 'pricing.manage', section: 'الكتالوج' },
-  { href: '/admin/accounting', icon: '💰', label: 'المحاسبة والمستحقات', perm: 'accounting.view', section: 'المالية' },
-  { href: '/admin/users', icon: '👥', label: 'المستخدمون والموظفون', perm: 'users.manage', section: 'النظام' },
-  { href: '/admin/modules', icon: '🧩', label: 'وحدات النظام والميزات', perm: 'modules.manage', section: 'النظام' },
-  { href: '/admin/audit', icon: '🧾', label: 'سجل التدقيق', perm: 'audit.view', section: 'النظام' },
+  { href: '/admin', icon: 'chart', label: 'لوحة المعلومات', section: 'عام' },
+  { href: '/admin/orders', icon: 'box', label: 'الطلبات', perm: 'orders.view', section: 'العمليات' },
+  { href: '/admin/products', icon: 'bag', label: 'مراجعة المنتجات', perm: 'products.review', section: 'العمليات' },
+  { href: '/admin/merchants', icon: 'store', label: 'التجار', perm: 'merchants.review', section: 'العمليات' },
+  { href: '/admin/ads', icon: 'megaphone', label: 'الإعلانات', perm: 'ads.manage', section: 'العمليات' },
+  { href: '/admin/categories', icon: 'grid', label: 'الأقسام', perm: 'categories.manage', section: 'الكتالوج' },
+  { href: '/admin/pricing', icon: 'tag', label: 'التسعير وأسعار الصرف', perm: 'pricing.manage', section: 'الكتالوج' },
+  { href: '/admin/accounting', icon: 'wallet', label: 'المحاسبة والمستحقات', perm: 'accounting.view', section: 'المالية' },
+  { href: '/admin/users', icon: 'users', label: 'المستخدمون والموظفون', perm: 'users.manage', section: 'النظام' },
+  { href: '/admin/modules', icon: 'puzzle', label: 'وحدات النظام والميزات', perm: 'modules.manage', section: 'النظام' },
+  { href: '/admin/audit', icon: 'receipt', label: 'سجل التدقيق', perm: 'audit.view', section: 'النظام' },
 ];
 
 export function AdminApp() {
@@ -74,8 +75,8 @@ function Products() {
         <p className="small" style={{ margin: '4px 0' }}>{p.description || 'بلا وصف'}</p>
         <div className="row small"><span>سعر التاجر: <b className="num">{money(p.merchant_price, p.currency)}</b></span>{p.preview && <span>السعر النهائي للمشتري: <b className="num price">{money(p.preview.final_price, p.currency)}</b> (+{Number(p.preview.markup_percent)}%)</span>}{p.preview_error && <span className="badge bad">{p.preview_error}</span>}<span>المخزون: <b className="num">{p.stock}</b></span><span>الصور: {p.images.length}</span></div>
         {p.review_notes && <div className="small muted">ملاحظات: {p.review_notes}</div>}
-        {p.status === 'pending_review' && <div className="row" style={{ marginTop: 8 }}><button className="btn sm" disabled={busy || p.images.length === 0} title={p.images.length === 0 ? 'لا صور للمنتج' : ''} onClick={() => run(() => api(`/admin/products/${p.id}/review`, { body: { decision: 'approve' } }), 'تم اعتماد المنتج ونشره').then(() => r.reload())}>✔ اعتماد ونشر</button>
-          <button className="btn sm danger" disabled={busy} onClick={() => { const n = prompt('سبب الرفض (يظهر للتاجر):'); if (n) run(() => api(`/admin/products/${p.id}/review`, { body: { decision: 'reject', notes: n } }), 'تم الرفض').then(() => r.reload()); }}>✖ رفض</button>
+        {p.status === 'pending_review' && <div className="row" style={{ marginTop: 8 }}><button className="btn sm" disabled={busy || p.images.length === 0} title={p.images.length === 0 ? 'لا صور للمنتج' : ''} onClick={() => run(() => api(`/admin/products/${p.id}/review`, { body: { decision: 'approve' } }), 'تم اعتماد المنتج ونشره').then(() => r.reload())}><Icon name="check" size={16} /> اعتماد ونشر</button>
+          <button className="btn sm danger" disabled={busy} onClick={() => { const n = prompt('سبب الرفض (يظهر للتاجر):'); if (n) run(() => api(`/admin/products/${p.id}/review`, { body: { decision: 'reject', notes: n } }), 'تم الرفض').then(() => r.reload()); }}><Icon name="x" size={16} /> رفض</button>
           {p.images.length === 0 && <span className="small muted">لا يمكن اعتماد منتج بلا صور</span>}</div>}</div></div></div>)}</div> : <div className="card empty">لا منتجات في هذه الحالة.</div>}</Async></>;
 }
 
@@ -96,7 +97,7 @@ function Categories() {
   const save = async (e: React.FormEvent) => { e.preventDefault(); const b = { name_ar: edit.name_ar, slug: edit.slug, parent_id: edit.parent_id || null, sort_order: Number(edit.sort_order) || 0, is_active: edit.is_active, show_on_home: edit.show_on_home, is_restricted: edit.is_restricted, requires_license: edit.requires_license };
     const ok = await run(() => edit.id ? api('/admin/categories/' + edit.id, { method: 'PATCH', body: b }) : api('/admin/categories', { body: b }), 'تم الحفظ'); if (ok) { setEdit(null); r.reload(); } };
   return <><div className="row between"><h1>الأقسام</h1><button className="btn" onClick={() => setEdit({ name_ar: '', slug: '', parent_id: '', sort_order: 0, is_active: true, show_on_home: false, is_restricted: false, requires_license: false })}>＋ قسم جديد</button></div>
-    <Async r={r}>{() => <div className="tablewrap"><table className="t"><thead><tr><th>القسم</th><th>المنتجات</th><th>الظهور</th><th>الترتيب</th><th></th></tr></thead><tbody>{rows(null).map(c => <tr key={c.id}><td style={{ paddingRight: 12 + c.d * 22 }}>{c.d ? '↳ ' : ''}<b>{c.name_ar}</b> <span className="muted small">{c.slug}</span>{c.is_restricted && <span className="badge bad" style={{ marginRight: 6 }}>مقيّد</span>}</td>
+    <Async r={r}>{() => <div className="tablewrap"><table className="t"><thead><tr><th>القسم</th><th>المنتجات</th><th>الظهور</th><th>الترتيب</th><th></th></tr></thead><tbody>{rows(null).map(c => <tr key={c.id}><td style={{ paddingRight: 12 + c.d * 22 }}>{c.d ? <Icon name="corner" size={14} /> : null}{c.d ? ' ' : ''}<b>{c.name_ar}</b> <span className="muted small">{c.slug}</span>{c.is_restricted && <span className="badge bad" style={{ marginRight: 6 }}>مقيّد</span>}</td>
       <td className="num">{c.products}</td><td>{c.is_active ? <span className="badge ok">ظاهر</span> : <span className="badge">مخفي</span>}{c.show_on_home && <span className="badge info" style={{ marginRight: 4 }}>الرئيسية</span>}</td><td className="num">{c.sort_order}</td>
       <td><div className="row"><button className="btn sm secondary" onClick={() => setEdit({ ...c })}>تعديل</button><button className="btn sm ghost" disabled={busy} onClick={() => run(() => api('/admin/categories/' + c.id, { method: 'PATCH', body: { is_active: !c.is_active } }), 'تم').then(() => r.reload())}>{c.is_active ? 'إخفاء' : 'إظهار'}</button>
         <button className="btn sm danger" disabled={busy} onClick={() => confirm('حذف القسم نهائياً؟ (لا يُسمح إن كان فيه منتجات)') && run(() => api('/admin/categories/' + c.id, { method: 'DELETE' }), 'تم الحذف').then(() => r.reload())}>حذف</button></div></td></tr>)}</tbody></table></div>}</Async>

@@ -137,3 +137,61 @@ table.t { width: 100%; border-collapse: collapse; min-width: 560px; } .t th, .t 
 .addots button.on { background: #fff; width: 22px; border-radius: 999px; }
 @media (max-width: 860px) { .adbanner { aspect-ratio: 2.4 / 1; border-radius: 12px; } }
 @media (prefers-reduced-motion: reduce) { .adslide { transition: none; } }
+
+/* ===== الأيقونات الموحدة ===== */
+.ic { width: 1.2em; height: 1.2em; flex: none; vertical-align: -0.22em; }
+.btn .ic, .side a .ic, .iconbtn .ic { vertical-align: middle; }
+.side a .ic { width: 20px; height: 20px; opacity: .9; }
+.cat-tile .ico { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 8px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); }
+.cat-tile:hover .ico { background: var(--brand); color: #fff; }
+.bottomnav .bi { display: grid; place-items: center; height: 26px; }
+.pimg { color: #94a3b8; }
+.stars { display: inline-flex; align-items: center; gap: 1px; } .stars .ic { width: 14px; height: 14px; }
+.mtop button { display: grid; place-items: center; }
+.modal .btn.ghost.sm { padding: 0 8px; }
+.imgs .im button { display: grid; place-items: center; padding: 0; }
+
+/* ===== لمسات احترافية (بدون تغيير الهوية: أخضر + برتقالي) ===== */
+:root { --brand-50: #f0faf8; --accent-dark: #b45309; --r-lg: 16px; --ring: 0 0 0 3px rgba(15,118,110,.18); }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.2px; } h2 { font-weight: 800; } h3 { font-weight: 700; }
+.card { border-radius: var(--r-lg); box-shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 20px rgba(15,23,42,.05); border-color: #e8edf2; }
+.card.flat { box-shadow: none; }
+.btn { box-shadow: 0 1px 2px rgba(15,23,42,.12); transition: background .15s, transform .05s, box-shadow .15s; }
+.btn:hover { box-shadow: 0 3px 10px rgba(15,118,110,.25); }
+.btn.ghost, .btn.secondary { box-shadow: none; } .btn.ghost:hover, .btn.secondary:hover { box-shadow: none; }
+.btn.accent { box-shadow: 0 1px 2px rgba(180,83,9,.25); } .btn.accent:hover { background: #d97706; color: #1f2937; box-shadow: 0 3px 10px rgba(245,158,11,.35); }
+.input, select.input, textarea.input { border-color: #d5dde6; transition: border-color .15s, box-shadow .15s; }
+.input:focus, select.input:focus, textarea.input:focus { border-color: var(--brand); box-shadow: var(--ring); outline: 0; }
+.pcard { border-radius: var(--r-lg); border-color: #e8edf2; }
+.pcard:hover { box-shadow: 0 10px 28px rgba(15,23,42,.12); transform: translateY(-3px); }
+.pcard .pimg { aspect-ratio: 1 / 1; } .pcard .pimg img { transition: transform .35s; } .pcard:hover .pimg img { transform: scale(1.04); }
+.pbody { padding: 12px 14px 14px; gap: 5px; }
+.pname { font-weight: 700; line-height: 1.45; } .price { font-size: 1.12rem; }
+.badge { padding: 3px 10px; }
+.hero { background: linear-gradient(120deg, var(--brand-dark) 0%, var(--brand) 55%, #14b8a6 100%); border-radius: 20px; padding: 32px 26px; position: relative; overflow: hidden; box-shadow: 0 10px 30px rgba(15,118,110,.25); }
+.hero::after { content: ''; position: absolute; left: -40px; top: -40px; width: 180px; height: 180px; border-radius: 50%; background: rgba(245,158,11,.22); }
+.hero h1 { position: relative; font-size: 1.8rem; } .hero p { position: relative; opacity: .95; }
+.cat-tile { border-radius: var(--r-lg); transition: border-color .15s, background .15s, transform .15s, box-shadow .15s; } .cat-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.topbar { box-shadow: 0 2px 10px rgba(15,23,42,.18); }
+.topbar .search input { border-radius: 0 12px 12px 0; } .topbar .search button { border-radius: 12px 0 0 12px; }
+.chip { transition: background .15s, border-color .15s, color .15s; } .chip:hover:not(.on) { border-color: var(--brand); color: var(--brand); }
+.chip:active { transform: scale(.97); }
+.tablewrap { border-radius: var(--r-lg); box-shadow: 0 1px 2px rgba(15,23,42,.04); }
+.t tbody tr:hover td { background: #fafcfd; }
+.t th { letter-spacing: .2px; }
+.stat .v { font-size: 1.8rem; }
+.empty { padding: 44px 16px; background: #fff; border: 1px dashed #cbd5e1; border-radius: var(--r-lg); }
+.alert { border-radius: 12px; display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.toast { border-radius: 12px; font-weight: 600; }
+.modal { border-radius: 20px; box-shadow: 0 24px 60px rgba(15,23,42,.35); }
+.side a { border-radius: 12px; }
+.side a.on { box-shadow: 0 4px 12px rgba(15,118,110,.4); }
+.footer { border-top: 1px solid var(--line); padding-top: 22px; }
+.bottomnav { box-shadow: 0 -4px 16px rgba(15,23,42,.08); }
+.bottomnav a.on::before { content: ''; position: absolute; top: 0; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--brand); }
+
+/* ===== فلتر السعر ===== */
+.pricefilter { margin: 6px 0 4px; gap: 8px; }
+.pricefilter .input { width: 96px; min-height: 38px; padding: 4px 10px; direction: ltr; text-align: center; }
+@media (max-width: 860px) { h1 { font-size: 1.35rem; } .hero { padding: 24px 18px; } .hero h1 { font-size: 1.4rem; } .pcard:hover { transform: none; box-shadow: none; } }
