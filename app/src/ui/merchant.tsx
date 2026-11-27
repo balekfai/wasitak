@@ -106,13 +106,17 @@ function ProductForm({ id }: { id?: string }) {
     <div className="row"><button className="btn" disabled={busy}>{id ? 'حفظ التعديلات' : 'إرسال للمراجعة'}</button><Link href="/merchant/products" className="btn ghost">إلغاء</Link></div></form>;
 }
 
+// الخطوة التالية للتاجر في تجهيز الطلب
+const NEXT: Record<string, [string, string]> = { new: ['confirmed', 'قبول الطلب'], pending_confirmation: ['confirmed', 'قبول الطلب'], confirmed: ['preparing', 'بدء التجهيز'], preparing: ['ready_for_delivery', 'تم التجهيز — جاهز للتوصيل'] };
 function MOrders() {
-  const r = useFetch<any>('/merchant/orders');
+  const r = useFetch<any>('/merchant/orders'); const { run, busy } = useAction();
+  useEffect(() => { const h = setInterval(r.reload, 20000); return () => clearInterval(h); }, []);
   return <><h1>طلبات منتجاتي</h1><div className="alert" style={{ marginBottom: 12 }}>تظهر هنا بنود منتجاتك فقط بسعرك الأصلي. بيانات المشتري الشخصية تبقى لدى وسيطك.</div>
     <Async r={r}>{d => d.orders.length ? <div className="stack">{d.orders.map((o: any) => <div key={o.id} className="card"><div className="row between"><b className="num">{o.order_number}</b><Status map={ORDER_STATUS} v={o.status} /></div>
       <div className="muted small">{dt(o.created_at)} · {o.governorate}</div>
       {o.items.map((i: any, k: number) => <div key={k} className="row between"><span>{i.name} × {i.qty}</span><span className="num">{money(i.unit * i.qty, i.currency)}</span></div>)}
-      <div className="row between bold" style={{ marginTop: 6 }}><span>مستحقك من الطلب</span><span className="num">{money(o.merchant_total, o.items[0]?.currency)}</span></div></div>)}</div>
+      <div className="row between bold" style={{ marginTop: 6 }}><span>مستحقك من الطلب</span><span className="num">{money(o.merchant_total, o.items[0]?.currency)}</span></div>
+        {NEXT[o.status] && <button className="btn block" style={{ marginTop: 10 }} disabled={busy} onClick={() => run(() => api(`/merchant/orders/${o.id}/status`, { body: { to: NEXT[o.status][0] } }), 'تم تحديث حالة الطلب').then(r.reload)}><Icon name="check" size={16} /> {NEXT[o.status][1]}</button>}</div>)}</div>
       : <div className="card empty">لا طلبات بعد.</div>}</Async></>;
 }
 

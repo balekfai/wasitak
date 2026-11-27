@@ -42,6 +42,7 @@ const ICONS: Record<string, React.ReactNode> = {
   'arrow-left': P('M19 12H5M11 6l-6 6 6 6'),
   corner: P('M5 4v8a2 2 0 0 0 2 2h12M15 10l4 4-4 4'),
   search: <>{C(11, 11, 7)}{P('M20 20l-3.5-3.5')}</>,
+  bell: P('M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0'),
   clock: <>{C(12, 12, 9)}{P('M12 7v5l3 2')}</>,
 };
 

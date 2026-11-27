@@ -195,3 +195,15 @@ h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.2px; } h2 { font-we
 .pricefilter { margin: 6px 0 4px; gap: 8px; }
 .pricefilter .input { width: 96px; min-height: 38px; padding: 4px 10px; direction: ltr; text-align: center; }
 @media (max-width: 860px) { h1 { font-size: 1.35rem; } .hero { padding: 24px 18px; } .hero h1 { font-size: 1.4rem; } .pcard:hover { transform: none; box-shadow: none; } }
+
+/* ===== جرس الإشعارات ===== */
+.bell { position: relative; }
+.bellbtn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; border: 0; background: rgba(255,255,255,.1); color: #fff; cursor: pointer; }
+.bellbtn:hover { background: rgba(255,255,255,.2); }
+.bellbtn .cartbadge { top: -4px; left: -4px; }
+.bellpanel { position: fixed; top: 64px; right: 262px; left: auto; width: min(340px, 86vw); max-height: 70vh; overflow: hidden; display: flex; flex-direction: column; background: #fff; color: var(--text); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 50px rgba(15,23,42,.3); z-index: 90; }
+.belllist { overflow-y: auto; }
+.bellitem { display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: right; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--line); background: #fff; cursor: pointer; }
+.bellitem:hover { background: #f8fafc; }
+.bellitem.unread { background: var(--brand-soft); border-right: 4px solid var(--accent); }
+@media (max-width: 860px) { .bellpanel { position: fixed; top: 56px; left: 8px; right: 8px; width: auto; } }

@@ -120,6 +120,19 @@ route('GET', '/merchant/orders', R, async (c) => {
   return { orders: rows };
 });
 
+// التاجر يحدّث تجهيز طلبه: مؤكد ← قيد التجهيز ← جاهز للتوصيل. فقط للطلب الذي كل بنوده له؛
+// الطلب المشترك بين أكثر من تاجر تتولاه الإدارة حتى لا يغيّر تاجر حالة بنود غيره.
+route('POST', '/merchant/orders/:id/status', R, async (c) => {
+  const m = await me(c);
+  const { to } = z.object({ to: z.enum(['confirmed', 'preparing', 'ready_for_delivery']) }).parse(c.body);
+  if (!/^[0-9a-f-]{36}$/i.test(c.params.id)) throw notFound('الطلب غير موجود');
+  const r = (await c.db.query(`SELECT count(*) FILTER (WHERE merchant_id = $2) AS mine, count(*) FILTER (WHERE merchant_id <> $2) AS others FROM order_items WHERE order_id = $1`, [c.params.id, m.id])).rows[0];
+  if (!Number(r.mine)) throw notFound('الطلب غير موجود');
+  if (Number(r.others)) throw bad('هذا الطلب يشمل منتجات تاجر آخر، وتتولى الإدارة تحديث حالته');
+  await c.db.tx(t => t.query('SELECT change_order_status($1, $2::order_status, $3, $4)', [c.params.id, to, c.user!.id, 'تحديث من التاجر']), { userId: c.user!.id });
+  return { ok: true };
+});
+
 route('GET', '/merchant/finance', R, async (c) => {
   const m = await me(c);
   const [bal, tx, vouchers] = await Promise.all([
