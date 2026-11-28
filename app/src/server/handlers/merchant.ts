@@ -4,7 +4,7 @@ import { route, HttpError, bad, notFound, type Ctx } from '../core.js';
 import { saveImage } from '../storage.js';
 
 async function me(c: Ctx) {
-  const m = (await c.db.query('SELECT id, shop_name, status, rejection_reason, default_currency FROM merchants WHERE user_id = $1', [c.user!.id])).rows[0];
+  const m = (await c.db.query('SELECT id, shop_name, status, rejection_reason, default_currency, kind, is_open, prep_minutes FROM merchants WHERE user_id = $1', [c.user!.id])).rows[0];
   if (!m) throw notFound('حساب التاجر غير موجود');
   return m;
 }
@@ -130,6 +130,16 @@ route('POST', '/merchant/orders/:id/status', R, async (c) => {
   if (!Number(r.mine)) throw notFound('الطلب غير موجود');
   if (Number(r.others)) throw bad('هذا الطلب يشمل منتجات تاجر آخر، وتتولى الإدارة تحديث حالته');
   await c.db.tx(t => t.query('SELECT change_order_status($1, $2::order_status, $3, $4)', [c.params.id, to, c.user!.id, 'تحديث من التاجر']), { userId: c.user!.id });
+  return { ok: true };
+});
+
+// المطعم يفتح/يغلق استقبال الطلبات ويحدد زمن التجهيز
+route('POST', '/merchant/shop-status', R, async (c) => {
+  const m = await me(c);
+  if (m.kind !== 'restaurant') throw bad('هذه الميزة للمطاعم فقط');
+  const b = z.object({ is_open: z.boolean().optional(), prep_minutes: z.number().int().min(5).max(240).nullable().optional() }).parse(c.body);
+  await c.db.tx(t => t.query('UPDATE merchants SET is_open = COALESCE($2, is_open), prep_minutes = CASE WHEN $3::boolean THEN $4::int ELSE prep_minutes END WHERE id = $1',
+    [m.id, b.is_open ?? null, b.prep_minutes !== undefined, b.prep_minutes ?? null]), { userId: c.user!.id });
   return { ok: true };
 });
 

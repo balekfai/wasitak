@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { api, useFetch, Link, useRoute, useMe, useAction, Async, Field, Input, Img, Status, Stat, Modal, ORDER_STATUS, PRODUCT_STATUS, MERCHANT_STATUS, money, dt, match } from './common';
 import { DashShell, type NavItem } from './shell';
 import { AdminAds } from './ads';
+import { AdminRestaurants, AdminCommission } from './restaurants';
 import { Icon } from './icons';
 
 const ALL_NAV: (NavItem & { perm?: string })[] = [
@@ -10,6 +11,8 @@ const ALL_NAV: (NavItem & { perm?: string })[] = [
   { href: '/admin/products', icon: 'bag', label: 'مراجعة المنتجات', perm: 'products.review', section: 'العمليات' },
   { href: '/admin/merchants', icon: 'store', label: 'التجار', perm: 'merchants.review', section: 'العمليات' },
   { href: '/admin/ads', icon: 'megaphone', label: 'الإعلانات', perm: 'ads.manage', section: 'العمليات' },
+  { href: '/admin/restaurants', icon: 'cooking', label: 'المطاعم', perm: 'restaurants.review', section: 'المطاعم' },
+  { href: '/admin/restaurants/commission', icon: 'tag', label: 'عمولة المطاعم', perm: 'restaurants.manage', section: 'المطاعم' },
   { href: '/admin/categories', icon: 'grid', label: 'الأقسام', perm: 'categories.manage', section: 'الكتالوج' },
   { href: '/admin/pricing', icon: 'tag', label: 'التسعير وأسعار الصرف', perm: 'pricing.manage', section: 'الكتالوج' },
   { href: '/admin/accounting', icon: 'wallet', label: 'المحاسبة والمستحقات', perm: 'accounting.view', section: 'المالية' },
@@ -23,7 +26,7 @@ export function AdminApp() {
   if (!u?.is_staff) return <div className="auth alert warn">هذه اللوحة لحسابات الإدارة والموظفين فقط. <Link href="/login">تسجيل الدخول</Link></div>;
   const has = (p?: string) => !p || u.permissions.includes(p);
   const nav = ALL_NAV.filter(n => has(n.perm));
-  const rules: [string, React.ReactNode, string?][] = [['/admin/orders', <Orders />, 'orders.view'], ['/admin/products', <Products />, 'products.review'], ['/admin/merchants', <Merchants />, 'merchants.review'], ['/admin/ads', <AdminAds />, 'ads.manage'],
+  const rules: [string, React.ReactNode, string?][] = [['/admin/orders', <Orders />, 'orders.view'], ['/admin/products', <Products />, 'products.review'], ['/admin/merchants', <Merchants />, 'merchants.review'], ['/admin/ads', <AdminAds />, 'ads.manage'], ['/admin/restaurants/commission', <AdminCommission />, 'restaurants.manage'], ['/admin/restaurants', <AdminRestaurants />, 'restaurants.review'],
     ['/admin/categories', <Categories />, 'categories.manage'], ['/admin/pricing', <Pricing />, 'pricing.manage'], ['/admin/accounting', <Accounting />, 'accounting.view'],
     ['/admin/users', <Users />, 'users.manage'], ['/admin/modules', <Modules />, 'modules.manage'], ['/admin/audit', <Audit />, 'audit.view']];
   const hit = rules.find(r => r[0] === path);

@@ -8,7 +8,7 @@ const pwZ = z.string().min(8, 'كلمة المرور 8 أحرف على الأق�
 const registerZ = z.discriminatedUnion('role', [
   z.object({ role: z.literal('buyer'), full_name: z.string().trim().min(2).max(100), phone: phoneZ, password: pwZ, governorate_id: z.string().uuid().optional() }),
   z.object({ role: z.literal('merchant'), full_name: z.string().trim().min(2).max(100), phone: phoneZ, password: pwZ,
-    shop_name: z.string().trim().min(2).max(100), governorate_id: z.string().uuid().optional(), address: z.string().max(300).optional(), description: z.string().max(1000).optional() }),
+    shop_name: z.string().trim().min(2).max(100), governorate_id: z.string().uuid().optional(), address: z.string().max(300).optional(), description: z.string().max(1000).optional(), kind: z.enum(['store', 'restaurant']).default('store') }),
 ]);
 
 route('POST', '/auth/register', 'none', async (c) => {
@@ -22,8 +22,11 @@ route('POST', '/auth/register', 'none', async (c) => {
       u = (await t.query('INSERT INTO users(role_id, full_name, phone, password_hash) VALUES ($1,$2,$3,$4) RETURNING id', [role.id, b.full_name, b.phone, hash])).rows[0];
     } catch (e: any) { if (e.code === '23505') throw new HttpError(409, 'رقم الهاتف مسجل مسبقاً'); throw e; }
     if (b.role === 'buyer') await t.query('INSERT INTO customers(user_id, governorate_id) VALUES ($1,$2)', [u.id, b.governorate_id || null]);
-    else await t.query(`INSERT INTO merchants(user_id, shop_name, governorate_id, address, description, default_currency)
-        VALUES ($1,$2,$3,$4,$5,(SELECT code FROM currencies WHERE is_base))`, [u.id, b.shop_name, b.governorate_id || null, b.address || null, b.description || null]);
+    else {
+      if (b.kind === 'restaurant' && !(await t.query("SELECT module_enabled('restaurants') AS on")).rows[0].on) throw bad('قسم المطاعم غير مفعّل بعد');
+      await t.query(`INSERT INTO merchants(user_id, shop_name, governorate_id, address, description, default_currency, kind)
+        VALUES ($1,$2,$3,$4,$5,(SELECT code FROM currencies WHERE is_base),$6)`, [u.id, b.shop_name, b.governorate_id || null, b.address || null, b.description || null, b.kind]);
+    }
     return u.id as string;
   });
   const token = await createSession(c.db, userId, c.ip, c.req.headers.get('user-agent') || '');
@@ -64,7 +67,7 @@ route('POST', '/auth/logout', 'none', async (c) => {
 route('GET', '/auth/me', 'none', async (c) => {
   if (!c.user) return { user: null };
   let extra: any = {};
-  if (c.user.role === 'merchant') extra.merchant = (await c.db.query('SELECT id, shop_name, status, rejection_reason, default_currency FROM merchants WHERE user_id = $1', [c.user.id])).rows[0];
+  if (c.user.role === 'merchant') extra.merchant = (await c.db.query('SELECT id, shop_name, status, rejection_reason, default_currency, kind, is_open, prep_minutes FROM merchants WHERE user_id = $1', [c.user.id])).rows[0];
   const isStaff = await c.perm('admin.access');
   const perms = isStaff ? (await c.db.query(`SELECT p.code FROM users u JOIN role_permissions rp ON rp.role_id = u.role_id JOIN permissions p ON p.id = rp.permission_id
       WHERE u.id = $1 AND (p.module_code IS NULL OR EXISTS (SELECT 1 FROM system_modules m WHERE m.code = p.module_code AND m.status = 'enabled'))`, [c.user.id])).rows.map((r: any) => r.code) : [];
@@ -107,6 +110,7 @@ route('GET', '/public/products', 'none', async (c) => {
   const minPrice = Number(q.get('min_price')), maxPrice = Number(q.get('max_price'));
   if (q.get('min_price') && Number.isFinite(minPrice) && minPrice >= 0) { p.push(minPrice); where.push('price >= $' + p.length); }
   if (q.get('max_price') && Number.isFinite(maxPrice) && maxPrice > 0) { p.push(maxPrice); where.push('price <= $' + p.length); }
+  const kind = q.get('kind'); if (kind === 'restaurant' || kind === 'store') { p.push(kind); where.push('kind = $' + p.length); }
   const mer = q.get('merchant'); if (mer && /^[0-9a-fA-F-]{36}$/.test(mer)) { p.push(mer); where.push('merchant_id::text = $' + p.length); } const sort = ({ new: 'created_at DESC', price_asc: 'price ASC', price_desc: 'price DESC', rating: 'avg_rating DESC NULLS LAST' } as any)[q.get('sort') || 'new'] || 'created_at DESC';
   const w = where.length ? 'WHERE ' + where.join(' AND ') : '';
   const total = Number((await c.db.query(`SELECT count(*) AS n FROM public_products ${w}`, p)).rows[0].n);

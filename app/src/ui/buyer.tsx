@@ -43,13 +43,13 @@ const CAT_ICONS: Record<string, string> = { pharmacies: 'pill', 'men-clothing': 
 
 // ================= الرئيسية =================
 export function Home() {
-  const r = useFetch<any>('/public/home');
+  const r = useFetch<any>('/public/home'); const mods = useFetch<any>('/public/modules');
   return <Async r={r}>{d => <>
     <AdBanner />
 
     <section className="hero"><h1>كل ما تحتاجه من تجار موثوقين</h1><p style={{ margin: 0 }}>اطلب بسهولة، وادفع عند الاستلام، وتابع طلبك حتى باب بيتك.</p></section>
     <h2>الأقسام</h2>
-    <div className="cat-tiles">{d.categories.map((c: any) => <Link key={c.id} href={'/shop?category=' + c.slug} className="cat-tile"><span className="ico"><Icon name={CAT_ICONS[c.slug] || 'bag'} size={30} /></span>{c.name_ar}</Link>)}</div>
+    <div className="cat-tiles">{mods.data?.restaurants && <Link href="/shop?kind=restaurant" className="cat-tile"><span className="ico"><Icon name="cooking" size={30} /></span>المطاعم</Link>}{d.categories.map((c: any) => <Link key={c.id} href={'/shop?category=' + c.slug} className="cat-tile"><span className="ico"><Icon name={CAT_ICONS[c.slug] || 'bag'} size={30} /></span>{c.name_ar}</Link>)}</div>
     <h2 style={{ marginTop: 24 }}>أحدث المنتجات</h2>
     {d.latest.length ? <div className="pgrid">{d.latest.map((p: any) => <ProductCard key={p.id} p={p} />)}</div>
       : <div className="card empty">لا توجد منتجات منشورة بعد. عند اعتماد التجار لمنتجاتهم ستظهر هنا.</div>}
@@ -70,9 +70,9 @@ function PriceFilter({ minP, maxP, onApply }: { minP: string; maxP: string; onAp
   </form>;
 }
 export function Shop() {
-  const { search, go } = useRoute(); const cat = search.get('category') || ''; const q = search.get('q') || ''; const sort = search.get('sort') || 'new'; const minP = search.get('min_price') || ''; const maxP = search.get('max_price') || ''; const page = Number(search.get('page') || 1);
+  const { search, go } = useRoute(); const cat = search.get('category') || ''; const q = search.get('q') || ''; const sort = search.get('sort') || 'new'; const kindQ = search.get('kind') || ''; const minP = search.get('min_price') || ''; const maxP = search.get('max_price') || ''; const page = Number(search.get('page') || 1);
   const cats = useFetch<any>('/public/categories');
-  const qs = new URLSearchParams({ ...(cat && { category: cat }), ...(q && { q }), ...(minP && { min_price: minP }), ...(maxP && { max_price: maxP }), sort, page: String(page) }).toString();
+  const qs = new URLSearchParams({ ...(cat && { category: cat }), ...(q && { q }), ...(kindQ && { kind: kindQ }), ...(minP && { min_price: minP }), ...(maxP && { max_price: maxP }), sort, page: String(page) }).toString();
   const r = useFetch<any>('/public/products?' + qs);
   const set = (k: string, v: string) => { const s = new URLSearchParams(search); v ? s.set(k, v) : s.delete(k); if (k !== 'page') s.delete('page'); go('/shop?' + s.toString()); };
   const tops = cats.data?.categories.filter((c: any) => !c.parent_id) || [];
@@ -237,19 +237,20 @@ export function Account() {
 // ================= الدخول والتسجيل =================
 export function AuthPage({ initial }: { initial: 'login' | 'register' }) {
   const { refresh } = useMe(); const { go, search } = useRoute(); const { run, busy } = useAction(); const govs = useFetch<any>('/public/governorates');
-  const [mode, setMode] = useState<'login' | 'register'>(initial); const [role, setRole] = useState<'buyer' | 'merchant'>('buyer');
+  const [mode, setMode] = useState<'login' | 'register'>(initial); const [role, setRole] = useState<'buyer' | 'merchant'>('buyer'); const [kind, setKind] = useState<'store' | 'restaurant'>('store'); const mods = useFetch<any>('/public/modules');
   const [f, setF] = useState({ full_name: '', phone: '', identifier: '', password: '', shop_name: '', governorate_id: '', address: '' }); const upd = (k: string) => (e: any) => setF(x => ({ ...x, [k]: e.target.value }));
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const r = await run(() => mode === 'login' ? api('/auth/login', { body: { identifier: f.identifier, password: f.password } })
-      : api('/auth/register', { body: { role, full_name: f.full_name, phone: f.phone, password: f.password, governorate_id: f.governorate_id || undefined, ...(role === 'merchant' ? { shop_name: f.shop_name, address: f.address || undefined } : {}) } }));
+      : api('/auth/register', { body: { role, full_name: f.full_name, phone: f.phone, password: f.password, governorate_id: f.governorate_id || undefined, ...(role === 'merchant' ? { shop_name: f.shop_name, address: f.address || undefined, kind } : {}) } }));
     if (r) { await refresh(); const next = search.get('next'); go(next || (r.role === 'merchant' ? '/merchant' : r.role === 'buyer' ? '/' : r.role === 'delivery_agent' ? '/agent' : '/admin')); }
   };
   return <div className="auth stack"><div className="tabs" role="tablist"><button className={mode === 'login' ? 'on' : ''} onClick={() => setMode('login')}>تسجيل الدخول</button><button className={mode === 'register' ? 'on' : ''} onClick={() => setMode('register')}>حساب جديد</button></div>
     <form className="card stack" onSubmit={submit}>
       {mode === 'register' && <div className="tabs"><button type="button" className={role === 'buyer' ? 'on' : ''} onClick={() => setRole('buyer')}>أنا مشتري</button><button type="button" className={role === 'merchant' ? 'on' : ''} onClick={() => setRole('merchant')}>أنا تاجر</button></div>}
       {mode === 'register' && <Field label="الاسم الكامل"><Input required minLength={2} value={f.full_name} onChange={upd('full_name')} autoComplete="name" /></Field>}
-      {mode === 'register' && role === 'merchant' && <Field label="اسم المحل"><Input required value={f.shop_name} onChange={upd('shop_name')} /></Field>}
+      {mode === 'register' && role === 'merchant' && mods.data?.restaurants && <div className="tabs"><button type="button" className={kind === 'store' ? 'on' : ''} onClick={() => setKind('store')}>متجر</button><button type="button" className={kind === 'restaurant' ? 'on' : ''} onClick={() => setKind('restaurant')}>مطعم</button></div>}
+      {mode === 'register' && role === 'merchant' && <Field label={kind === 'restaurant' ? 'اسم المطعم' : 'اسم المحل'}><Input required value={f.shop_name} onChange={upd('shop_name')} /></Field>}
       {mode === 'login'
         ? <Field label="البريد الإلكتروني أو رقم الهاتف"><Input required dir="ltr" placeholder="البريد الإلكتروني أو رقم الهاتف" value={f.identifier} onChange={upd('identifier')} autoComplete="username" /></Field>
         : <Field label="رقم الهاتف"><Input required dir="ltr" inputMode="tel" placeholder="+967…" value={f.phone} onChange={upd('phone')} autoComplete="tel" /></Field>}

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, useFetch, Link, useRoute, useMe, useAction, useToast, Async, Field, Input, Img, Status, Stat, Modal, ORDER_STATUS, PRODUCT_STATUS, MERCHANT_STATUS, money, dt, match, uploadImage, Loading } from './common';
 import { DashShell, type NavItem } from './shell';
 import { Icon } from './icons';
+import { ShopStatus } from './restaurants';
 
 const NAV: NavItem[] = [
   { href: '/merchant', icon: 'chart', label: 'الرئيسية' }, { href: '/merchant/products', icon: 'bag', label: 'منتجاتي' }, { href: '/merchant/orders', icon: 'box', label: 'الطلبات' },
@@ -18,7 +19,8 @@ export function MerchantApp() {
   else if (path === '/merchant/orders') page = <MOrders />;
   else if (path === '/merchant/finance') page = <Finance />;
   else if (path === '/merchant/smart') page = <Smart />;
-  return <DashShell title={me.merchant?.shop_name || 'لوحة التاجر'} nav={NAV}>{me.merchant?.status !== 'approved' && <MerchantStatusBanner m={me.merchant} />}{page}</DashShell>;
+  const { refresh } = useMe();
+  return <DashShell title={me.merchant?.shop_name || 'لوحة التاجر'} nav={NAV}>{me.merchant?.status !== 'approved' && <MerchantStatusBanner m={me.merchant} />}{me.merchant?.kind === 'restaurant' && me.merchant.status === 'approved' && <ShopStatus m={me.merchant} onChange={refresh} />}{page}</DashShell>;
 }
 
 function MerchantStatusBanner({ m }: { m: any }) {

@@ -32,14 +32,26 @@ route('GET', '/admin/stats', A, async (c) => {
 });
 
 // ================= التجار =================
-route('GET', '/admin/merchants', { perm: 'merchants.review' }, async (c) => {
-  const st = c.url.searchParams.get('status');
-  return { merchants: (await c.db.query(`SELECT m.id, m.shop_name, m.status, m.created_at, m.rejection_reason, u.full_name, u.phone, u.is_demo, g.name_ar AS governorate,
+// يحدد أنواع التجار التي يراها الموظف: المتاجر (merchants.review) والمطاعم (restaurants.review، وتعمل فقط حين تُفعَّل وحدة المطاعم)
+export async function visibleKinds(c: Ctx): Promise<string[]> {
+  const k: string[] = [];
+  if (await c.perm('merchants.review')) k.push('store');
+  if (await c.perm('restaurants.review')) k.push('restaurant');
+  if (!k.length) throw forbidden();
+  return k;
+}
+route('GET', '/admin/merchants', 'user', async (c) => {
+  const st = c.url.searchParams.get('status'); const ks = await visibleKinds(c);
+  return { merchants: (await c.db.query(`SELECT m.id, m.shop_name, m.kind, m.status, m.created_at, m.rejection_reason, u.full_name, u.phone, u.is_demo, g.name_ar AS governorate,
       (SELECT count(*)::int FROM products p WHERE p.merchant_id = m.id) AS products
       FROM merchants m JOIN users u ON u.id = m.user_id LEFT JOIN governorates g ON g.id = m.governorate_id
-      WHERE ($1::text IS NULL OR m.status::text = $1) ORDER BY m.created_at DESC LIMIT 300`, [st])).rows };
+      WHERE ($1::text IS NULL OR m.status::text = $1) AND m.kind = ANY($2::text[]) ORDER BY m.created_at DESC LIMIT 300`, [st, ks])).rows };
 });
-route('POST', '/admin/merchants/:id/decision', { perm: 'merchants.review' }, async (c) => {
+route('POST', '/admin/merchants/:id/decision', 'user', async (c) => {
+  const ks = await visibleKinds(c);
+  const mk = (await c.db.query('SELECT kind FROM merchants WHERE id = $1', [c.params.id])).rows[0];
+  if (!mk) throw notFound('التاجر غير موجود');
+  if (!ks.includes(mk.kind)) throw forbidden();
   const b = z.object({ decision: z.enum(['approve', 'reject', 'suspend', 'reactivate']), reason: z.string().max(500).optional() }).parse(c.body);
   if (['reject', 'suspend'].includes(b.decision) && !b.reason) throw bad('اكتب السبب');
   const status = ({ approve: 'approved', reject: 'rejected', suspend: 'suspended', reactivate: 'approved' } as any)[b.decision];
@@ -50,15 +62,22 @@ route('POST', '/admin/merchants/:id/decision', { perm: 'merchants.review' }, asy
 });
 
 // ================= المنتجات (المراجعة) =================
+// مراجع المنتجات العادي يرى الكل؛ مدير التجار أو مدير المطاعم يرى نوعه فقط
+async function productKinds(c: Ctx): Promise<string[]> {
+  const k: string[] = [];
+  if (await c.perm('merchants.review')) k.push('store');
+  if (await c.perm('restaurants.review')) k.push('restaurant');
+  return k.length ? k : ['store', 'restaurant'];
+}
 route('GET', '/admin/products', { perm: 'products.review' }, async (c) => {
-  const st = c.url.searchParams.get('status') || 'pending_review';
+  const st = c.url.searchParams.get('status') || 'pending_review'; const pk = await productKinds(c);
   const rows = (await c.db.query(`SELECT p.id, p.name_ar, p.description, p.merchant_price, p.currency, p.status, p.review_notes, p.created_at, m.shop_name, cat.name_ar AS category, cat.is_restricted,
       (SELECT url FROM product_images WHERE product_id = p.id ORDER BY sort_order LIMIT 1) AS image_url,
       COALESCE((SELECT json_agg(url ORDER BY sort_order) FROM product_images WHERE product_id = p.id), '[]'::json) AS images,
       COALESCE((SELECT sum(i.quantity)::int FROM product_variants v JOIN inventory i ON i.variant_id = v.id WHERE v.product_id = p.id), 0) AS stock,
       p.final_price, p.markup_percent
       FROM products p JOIN merchants m ON m.id = p.merchant_id JOIN categories cat ON cat.id = p.category_id
-      WHERE p.status::text = $1 ORDER BY p.created_at DESC LIMIT 200`, [st])).rows;
+      WHERE p.status::text = $1 AND m.kind = ANY($2::text[]) ORDER BY p.created_at DESC LIMIT 200`, [st, pk])).rows;
   // معاينة السعر الذي سيظهر للمشتري عند الاعتماد
   for (const r of rows) if (r.status === 'pending_review') {
     try { const pr = (await c.db.query('SELECT final_price, markup_percent, markup_amount FROM compute_price($1)', [r.id])).rows[0]; r.preview = pr; } catch (e: any) { r.preview = null; r.preview_error = e.message; }
@@ -66,6 +85,10 @@ route('GET', '/admin/products', { perm: 'products.review' }, async (c) => {
   return { products: rows };
 });
 route('POST', '/admin/products/:id/review', { perm: 'products.review' }, async (c) => {
+  const pk = await productKinds(c);
+  const pm = (await c.db.query('SELECT m.kind FROM products p JOIN merchants m ON m.id = p.merchant_id WHERE p.id = $1', [c.params.id])).rows[0];
+  if (!pm) throw notFound('المنتج غير موجود');
+  if (!pk.includes(pm.kind)) throw forbidden();
   const b = z.object({ decision: z.enum(['approve', 'reject']), notes: z.string().max(500).optional() }).parse(c.body);
   if (b.decision === 'reject' && !b.notes) throw bad('اكتب سبب الرفض');
   await c.db.tx(async t => {
