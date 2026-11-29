@@ -1,5 +1,5 @@
 // عامل خدمة: يخزّن الهيكل الثابت فقط. لا يخزّن أبداً /api ولا بيانات المستخدم.
-const CACHE = 'wasitak-v1';
+const CACHE = 'wasitak-v2';
 const SHELL = ['/', '/app.js', '/app.css', '/icon.svg', '/manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

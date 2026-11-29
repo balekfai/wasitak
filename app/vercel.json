@@ -3,6 +3,6 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?__path=:path*" },
-    { "source": "/((?!api/|assets/|icon\\.svg|manifest\\.webmanifest|sw\\.js).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|icon[^/]*\\.(svg|png)|apple-touch-icon\\.png|manifest\\.webmanifest|sw\\.js).*)", "destination": "/index.html" }
   ]
 }
