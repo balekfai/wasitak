@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#0f766e"/><text x="256" y="330" font-family="Tajawal,Arial,sans-serif" font-size="260" font-weight="800" fill="#fff" text-anchor="middle">و<tspan fill="#f59e0b">س</tspan></text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14948a"/><stop offset="1" stop-color="#0b5f58"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <path d="M146 342 L256 178 L366 342" fill="none" stroke="#fff" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" opacity=".92"/>
+  <circle cx="146" cy="342" r="42" fill="#fff"/>
+  <circle cx="366" cy="342" r="42" fill="#fff"/>
+  <circle cx="256" cy="178" r="56" fill="#f59e0b"/>
+</svg>
