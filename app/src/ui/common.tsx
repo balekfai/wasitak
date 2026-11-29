@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 
 // ================= API =================
 export class ApiError extends Error { constructor(public status: number, m: string) { super(m); } }
@@ -94,7 +95,7 @@ export const Input = (p: React.InputHTMLAttributes<HTMLInputElement>) => <input 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => { const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, [onClose]);
   return <div className="modal-bg" onMouseDown={e => e.target === e.currentTarget && onClose()}><div className="modal" role="dialog" aria-modal="true" aria-label={title}>
-    <div className="row between" style={{ marginBottom: 12 }}><h2 style={{ margin: 0 }}>{title}</h2><button className="btn ghost sm" onClick={onClose} aria-label="إغلاق">✕</button></div>{children}</div></div>;
+    <div className="row between" style={{ marginBottom: 12 }}><h2 style={{ margin: 0 }}>{title}</h2><button className="btn ghost sm" onClick={onClose} aria-label="إغلاق"><Icon name="x" /></button></div>{children}</div></div>;
 }
 export const Loading = () => <div className="stack">{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 56 }} />)}</div>;
 export const ErrorBox = ({ msg }: { msg: string }) => <div className="alert bad">{msg}</div>;
@@ -102,8 +103,8 @@ export function Async<T>({ r, children }: { r: { data: T | null; error: string; 
   if (r.loading && !r.data) return <Loading />; if (r.error) return <ErrorBox msg={r.error} />; return r.data ? <>{children(r.data)}</> : null;
 }
 export const Stat = ({ v, l }: { v: React.ReactNode; l: string }) => <div className="card stat"><span className="v num">{v}</span><span className="l">{l}</span></div>;
-export function Img({ src, alt }: { src?: string | null; alt: string }) { return src ? <img src={src} alt={alt} loading="lazy" /> : <span aria-hidden>🛍️</span>; }
-export const Stars = ({ v }: { v: any }) => v ? <span className="stars" aria-label={`التقييم ${v} من 5`}>{'★'.repeat(Math.round(Number(v)))}{'☆'.repeat(5 - Math.round(Number(v)))} <span className="muted">{v}</span></span> : null;
+export function Img({ src, alt }: { src?: string | null; alt: string }) { return src ? <img src={src} alt={alt} loading="lazy" /> : <span aria-hidden><Icon name="bag" size={40} /></span>; }
+export const Stars = ({ v }: { v: any }) => v ? <span className="stars" aria-label={`التقييم ${v} من 5`}>{[1, 2, 3, 4, 5].map(i => <Icon key={i} name="star" size={14} fill={i <= Math.round(Number(v))} style={i > Math.round(Number(v)) ? { opacity: .35 } : undefined} />)} <span className="muted">{v}</span></span> : null;
 
 async function shrink(file: File): Promise<Blob> {
   if (file.size < 1_500_000) return file;

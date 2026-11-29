@@ -39,3 +39,47 @@ route('POST', '/agent/orders/:id/location', R, async (c) => {
   await c.db.query('INSERT INTO agent_locations(order_id, agent_id, lat, lng, accuracy_m) VALUES ($1,$2,$3,$4,$5)', [o.id, aid, b.lat, b.lng, b.accuracy ?? null]);
   return { ok: true };
 });
+
+// ---------- التوفر والتوزيع التلقائي ----------
+// المندوب يحدد بنفسه أنه «متواجد» وفي أي محافظة؛ يصله فقط طلبات محافظته، وأول من يقبل يستلم.
+route('GET', '/agent/me', R, async (c) => {
+  const a = (await c.db.query(`SELECT a.id, a.is_available, a.current_governorate_id, g.name_ar AS governorate
+      FROM delivery_agents a LEFT JOIN governorates g ON g.id = a.current_governorate_id WHERE a.user_id = $1 AND a.is_active`, [c.user!.id])).rows[0];
+  if (!a) throw notFound('حساب المندوب غير فعال');
+  const governorates = (await c.db.query('SELECT id, name_ar FROM governorates WHERE is_active AND accepts_orders ORDER BY sort_order')).rows;
+  return { agent: a, governorates };
+});
+
+route('POST', '/agent/availability', R, async (c) => {
+  const aid = await agentId(c);
+  const b = z.object({ available: z.boolean(), governorate_id: z.string().uuid().nullish() }).parse(c.body);
+  if (b.available) {
+    if (!b.governorate_id) throw bad('اختر المحافظة التي تتواجد فيها');
+    const g = (await c.db.query('SELECT 1 FROM governorates WHERE id = $1 AND is_active AND accepts_orders', [b.governorate_id])).rows[0];
+    if (!g) throw bad('المحافظة غير متاحة');
+    await c.db.query('UPDATE delivery_agents SET is_available = true, current_governorate_id = $2, available_since = now() WHERE id = $1', [aid, b.governorate_id]);
+  } else {
+    await c.db.query('UPDATE delivery_agents SET is_available = false, available_since = NULL WHERE id = $1', [aid]);
+  }
+  return { ok: true };
+});
+
+// طلبات جاهزة للتوصيل في محافظة المندوب ولم يقبلها أحد
+route('GET', '/agent/available-orders', R, async (c) => {
+  const aid = await agentId(c);
+  const rows = (await c.db.query(`SELECT o.id, o.order_number, o.total, o.currency, o.address_detail, o.created_at, g.name_ar AS governorate,
+      COALESCE((SELECT json_agg(json_build_object('name', i.product_name, 'qty', i.quantity)) FROM order_items i WHERE i.order_id = o.id), '[]'::json) AS items
+      FROM orders o JOIN governorates g ON g.id = o.governorate_id JOIN delivery_agents a ON a.id = $1
+      WHERE a.is_available AND o.agent_id IS NULL AND o.status = 'ready_for_delivery' AND o.governorate_id = a.current_governorate_id
+      ORDER BY o.created_at LIMIT 50`, [aid])).rows;
+  return { orders: rows };
+});
+
+// القبول ذرّي في القاعدة: أول مندوب ينجح، ومن بعده يُرفض
+route('POST', '/agent/orders/:id/claim', R, async (c) => {
+  const aid = await agentId(c);
+  if (!/^[0-9a-f-]{36}$/i.test(c.params.id)) throw notFound('الطلب غير موجود');
+  const ok = await c.db.tx(async t => (await t.query('SELECT claim_order($1, $2) AS ok', [c.params.id, aid])).rows[0].ok, { userId: c.user!.id });
+  if (!ok) throw bad('سبقك مندوب آخر لهذا الطلب، أو أنه لم يعد متاحاً في محافظتك');
+  return { ok: true };
+});

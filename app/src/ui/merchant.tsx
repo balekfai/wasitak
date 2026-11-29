@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, useFetch, Link, useRoute, useMe, useAction, useToast, Async, Field, Input, Img, Status, Stat, Modal, ORDER_STATUS, PRODUCT_STATUS, MERCHANT_STATUS, money, dt, match, uploadImage, Loading } from './common';
 import { DashShell, type NavItem } from './shell';
+import { Icon } from './icons';
+import { ShopStatus } from './restaurants';
 
 const NAV: NavItem[] = [
-  { href: '/merchant', icon: '📊', label: 'الرئيسية' }, { href: '/merchant/products', icon: '🛍️', label: 'منتجاتي' }, { href: '/merchant/orders', icon: '📦', label: 'الطلبات' },
-  { href: '/merchant/finance', icon: '💰', label: 'المبيعات والمستحقات' }, { href: '/merchant/smart', icon: '✨', label: 'وسيطك الذكي' },
+  { href: '/merchant', icon: 'chart', label: 'الرئيسية' }, { href: '/merchant/products', icon: 'bag', label: 'منتجاتي' }, { href: '/merchant/orders', icon: 'box', label: 'الطلبات' },
+  { href: '/merchant/finance', icon: 'wallet', label: 'المبيعات والمستحقات' }, { href: '/merchant/smart', icon: 'sparkles', label: 'وسيطك الذكي' },
 ];
 
 export function MerchantApp() {
@@ -17,12 +19,13 @@ export function MerchantApp() {
   else if (path === '/merchant/orders') page = <MOrders />;
   else if (path === '/merchant/finance') page = <Finance />;
   else if (path === '/merchant/smart') page = <Smart />;
-  return <DashShell title={me.merchant?.shop_name || 'لوحة التاجر'} nav={NAV}>{me.merchant?.status !== 'approved' && <MerchantStatusBanner m={me.merchant} />}{page}</DashShell>;
+  const { refresh } = useMe();
+  return <DashShell title={me.merchant?.shop_name || 'لوحة التاجر'} nav={NAV}>{me.merchant?.status !== 'approved' && <MerchantStatusBanner m={me.merchant} />}{me.merchant?.kind === 'restaurant' && me.merchant.status === 'approved' && <ShopStatus m={me.merchant} onChange={refresh} />}{page}</DashShell>;
 }
 
 function MerchantStatusBanner({ m }: { m: any }) {
   return <div className={'alert ' + (m?.status === 'pending' ? 'warn' : 'bad')} style={{ marginBottom: 14 }}>
-    {m?.status === 'pending' ? '⏳ طلب انضمامك قيد المراجعة. ستتمكن من إضافة المنتجات بعد موافقة الإدارة.' : `حسابك ${m ? MERCHANT_STATUS[m.status]?.[0] : ''}${m?.rejection_reason ? ': ' + m.rejection_reason : ''}`}</div>;
+    {m?.status === 'pending' ? 'طلب انضمامك قيد المراجعة. ستتمكن من إضافة المنتجات بعد موافقة الإدارة.' : `حسابك ${m ? MERCHANT_STATUS[m.status]?.[0] : ''}${m?.rejection_reason ? ': ' + m.rejection_reason : ''}`}</div>;
 }
 
 function Dashboard() {
@@ -57,7 +60,7 @@ function CategorySelect({ value, onChange }: { value: string; onChange: (v: stri
 function ImagePicker({ images, setImages }: { images: string[]; setImages: (v: string[]) => void }) {
   const { run, busy } = useAction(); const ref = useRef<HTMLInputElement>(null);
     const pick = async (files: FileList | null) => { if (!files) return; let cur = images; for (const f of Array.from(files).slice(0, 8 - images.length)) { const u = await run(() => uploadImage(f)); if (u) { cur = [...cur, u].slice(0, 8); setImages(cur); } } };
-  return <div className="imgs">{images.map((u, i) => <div key={u} className="im"><img src={u} alt={`صورة ${i + 1}`} /><button type="button" aria-label="حذف" onClick={() => setImages(images.filter(x => x !== u))}>✕</button></div>)}
+  return <div className="imgs">{images.map((u, i) => <div key={u} className="im"><img src={u} alt={`صورة ${i + 1}`} /><button type="button" aria-label="حذف" onClick={() => setImages(images.filter(x => x !== u))}><Icon name="x" size={14} /></button></div>)}
     {images.length < 8 && <button type="button" className="upl" disabled={busy} onClick={() => ref.current?.click()} aria-label="رفع صورة">{busy ? '…' : '＋'}</button>}
     <input ref={ref} type="file" accept="image/jpeg,image/png,image/webp"  multiple hidden onChange={e => { pick(e.target.files); e.target.value = ''; }} /></div>;
 }
@@ -96,7 +99,7 @@ function ProductForm({ id }: { id?: string }) {
         <Field label="المقاس"><Input value={v.size} onChange={e => setVariants(a => a.map((x, k) => k === i ? { ...x, size: e.target.value } : x))} /></Field>
         <Field label="الكمية"><Input type="number" min="0" required dir="ltr" value={v.quantity} onChange={e => setVariants(a => a.map((x, k) => k === i ? { ...x, quantity: e.target.value } : x))} /></Field>
         <div className="row"><Field label="فرق السعر"><Input type="number" min="0" step="any" dir="ltr" value={v.price_delta} onChange={e => setVariants(a => a.map((x, k) => k === i ? { ...x, price_delta: e.target.value } : x))} /></Field>
-          {variants.length > 1 && <button type="button" className="btn ghost sm" onClick={() => setVariants(a => a.filter((_, k) => k !== i))} aria-label="حذف الخيار">✕</button>}</div></div>)}
+          {variants.length > 1 && <button type="button" className="btn ghost sm" onClick={() => setVariants(a => a.filter((_, k) => k !== i))} aria-label="حذف الخيار"><Icon name="x" size={16} /></button>}</div></div>)}
       <button type="button" className="btn secondary sm" style={{ alignSelf: 'flex-start' }} onClick={() => setVariants(a => [...a, { color: '', size: '', quantity: 1, price_delta: 0 }])}>＋ خيار آخر</button></div>
       : <div className="card stack"><h3>إدارة المخزون</h3>{existing.variants.map((v: any) => <div key={v.id} className="row between"><span>{Object.values(v.options).join(' / ') || 'القياسي'}</span>
         <div className="row"><input className="input num" style={{ width: 110 }} type="number" min="0" dir="ltr" defaultValue={v.quantity} onChange={e => setStock(s => ({ ...s, [v.id]: e.target.value }))} aria-label="الكمية" />
@@ -105,13 +108,17 @@ function ProductForm({ id }: { id?: string }) {
     <div className="row"><button className="btn" disabled={busy}>{id ? 'حفظ التعديلات' : 'إرسال للمراجعة'}</button><Link href="/merchant/products" className="btn ghost">إلغاء</Link></div></form>;
 }
 
+// الخطوة التالية للتاجر في تجهيز الطلب
+const NEXT: Record<string, [string, string]> = { new: ['confirmed', 'قبول الطلب'], pending_confirmation: ['confirmed', 'قبول الطلب'], confirmed: ['preparing', 'بدء التجهيز'], preparing: ['ready_for_delivery', 'تم التجهيز — جاهز للتوصيل'] };
 function MOrders() {
-  const r = useFetch<any>('/merchant/orders');
+  const r = useFetch<any>('/merchant/orders'); const { run, busy } = useAction();
+  useEffect(() => { const h = setInterval(r.reload, 20000); return () => clearInterval(h); }, []);
   return <><h1>طلبات منتجاتي</h1><div className="alert" style={{ marginBottom: 12 }}>تظهر هنا بنود منتجاتك فقط بسعرك الأصلي. بيانات المشتري الشخصية تبقى لدى وسيطك.</div>
     <Async r={r}>{d => d.orders.length ? <div className="stack">{d.orders.map((o: any) => <div key={o.id} className="card"><div className="row between"><b className="num">{o.order_number}</b><Status map={ORDER_STATUS} v={o.status} /></div>
       <div className="muted small">{dt(o.created_at)} · {o.governorate}</div>
       {o.items.map((i: any, k: number) => <div key={k} className="row between"><span>{i.name} × {i.qty}</span><span className="num">{money(i.unit * i.qty, i.currency)}</span></div>)}
-      <div className="row between bold" style={{ marginTop: 6 }}><span>مستحقك من الطلب</span><span className="num">{money(o.merchant_total, o.items[0]?.currency)}</span></div></div>)}</div>
+      <div className="row between bold" style={{ marginTop: 6 }}><span>مستحقك من الطلب</span><span className="num">{money(o.merchant_total, o.items[0]?.currency)}</span></div>
+        {NEXT[o.status] && <button className="btn block" style={{ marginTop: 10 }} disabled={busy} onClick={() => run(() => api(`/merchant/orders/${o.id}/status`, { body: { to: NEXT[o.status][0] } }), 'تم تحديث حالة الطلب').then(r.reload)}><Icon name="check" size={16} /> {NEXT[o.status][1]}</button>}</div>)}</div>
       : <div className="card empty">لا طلبات بعد.</div>}</Async></>;
 }
 
@@ -128,7 +135,7 @@ function Finance() {
 
 function Smart() {
   const r = useFetch<any>('/merchant/smart');
-  return <><h1>✨ وسيطك الذكي</h1><div className="card stack" style={{ background: 'linear-gradient(120deg,#e6f4f2,#fef3c7)' }}>
+  return <><h1><Icon name="sparkles" size={26} /> وسيطك الذكي</h1><div className="card stack" style={{ background: 'linear-gradient(120deg,#e6f4f2,#fef3c7)' }}>
     <h2 style={{ margin: 0 }}>هل تريد أن تظهر منتجاتك بشكل أفضل وتعرضها بطريقة احترافية؟</h2>
     <p style={{ margin: 0 }}>اشترك في وسيطك الذكي ودع الذكاء الاصطناعي يساعدك في تجهيز منتجاتك للنشر:</p>
     <ul style={{ margin: 0, paddingRight: 18 }}><li>تحسين صور المنتجات والإضاءة والخلفية</li><li>كتابة أسماء وأوصاف تسويقية احترافية</li><li>اقتراح الكلمات المفتاحية والقسم المناسب</li><li>تجهيز منشور كامل لتراجعه وتعدله قبل النشر</li></ul></div>
