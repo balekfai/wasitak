@@ -15,9 +15,9 @@ async function assigned(c: Ctx, aid: string) {
 
 route('GET', '/agent/orders', R, async (c) => {
   const aid = await agentId(c);
-  const orders = (await c.db.query(`SELECT o.id, o.order_number, o.status, o.total, o.currency, o.recipient_name, o.recipient_phone, o.address_detail, o.delivery_notes, o.payment_method, o.created_at, o.delivered_at, g.name_ar AS governorate,
+  const orders = (await c.db.query(`SELECT o.id, o.order_number, o.status, o.total, o.currency, o.recipient_name, o.recipient_phone, o.address_detail, o.delivery_notes, o.payment_method, o.created_at, o.delivered_at, o.dest_lat, o.dest_lng, g.name_ar AS governorate, ar.name_ar AS area,
       COALESCE((SELECT json_agg(json_build_object('name', i.product_name, 'qty', i.quantity)) FROM order_items i WHERE i.order_id = o.id), '[]'::json) AS items
-      FROM orders o JOIN governorates g ON g.id = o.governorate_id WHERE o.agent_id = $1 ORDER BY (o.status IN ('ready_for_delivery','out_for_delivery')) DESC, o.created_at DESC LIMIT 100`, [aid])).rows;
+      FROM orders o JOIN governorates g ON g.id = o.governorate_id LEFT JOIN areas ar ON ar.id = o.area_id WHERE o.agent_id = $1 ORDER BY (o.status IN ('ready_for_delivery','out_for_delivery')) DESC, o.created_at DESC LIMIT 100`, [aid])).rows;
   const collected = (await c.db.query(`SELECT p.currency, sum(p.amount) AS total FROM payments p JOIN orders o ON o.id = p.order_id WHERE o.agent_id = $1 AND p.status = 'collected' AND p.collected_by = $2 GROUP BY p.currency`, [aid, c.user!.id])).rows;
   return { orders, collected };
 });
@@ -67,9 +67,9 @@ route('POST', '/agent/availability', R, async (c) => {
 // طلبات جاهزة للتوصيل في محافظة المندوب ولم يقبلها أحد
 route('GET', '/agent/available-orders', R, async (c) => {
   const aid = await agentId(c);
-  const rows = (await c.db.query(`SELECT o.id, o.order_number, o.total, o.currency, o.address_detail, o.created_at, g.name_ar AS governorate,
+  const rows = (await c.db.query(`SELECT o.id, o.order_number, o.total, o.currency, o.address_detail, o.created_at, o.dest_lat, o.dest_lng, g.name_ar AS governorate, ar.name_ar AS area,
       COALESCE((SELECT json_agg(json_build_object('name', i.product_name, 'qty', i.quantity)) FROM order_items i WHERE i.order_id = o.id), '[]'::json) AS items
-      FROM orders o JOIN governorates g ON g.id = o.governorate_id JOIN delivery_agents a ON a.id = $1
+      FROM orders o JOIN governorates g ON g.id = o.governorate_id LEFT JOIN areas ar ON ar.id = o.area_id JOIN delivery_agents a ON a.id = $1
       WHERE a.is_available AND o.agent_id IS NULL AND o.status = 'ready_for_delivery' AND o.governorate_id = a.current_governorate_id
       ORDER BY o.created_at LIMIT 50`, [aid])).rows;
   return { orders: rows };

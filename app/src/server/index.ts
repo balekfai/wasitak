@@ -6,5 +6,6 @@ import './handlers/merchant.js';
 import './handlers/admin.js'; import './handlers/ads.js';
 import './handlers/agent.js';
 import './handlers/notifications.js';
+import './handlers/chat.js';
 import './handlers/restaurants.js';
 export { dispatch } from './core.js';

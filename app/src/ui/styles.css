@@ -207,3 +207,10 @@ h1 { font-size: 1.55rem; font-weight: 800; letter-spacing: -.2px; } h2 { font-we
 .bellitem:hover { background: #f8fafc; }
 .bellitem.unread { background: var(--brand-soft); border-right: 4px solid var(--accent); }
 @media (max-width: 860px) { .bellpanel { position: fixed; top: 56px; left: 8px; right: 8px; width: auto; } }
+
+/* مراسلة الطلب */
+.chat { display: flex; flex-direction: column; gap: 10px; }
+.chatlist { display: flex; flex-direction: column; gap: 8px; height: 260px; overflow-y: auto; padding: 10px; background: var(--bg, #f4f6f8); border: 1px solid var(--line); border-radius: var(--r); }
+.msg { max-width: 82%; padding: 8px 12px; border-radius: 14px; background: #fff; border: 1px solid var(--line); align-self: flex-end; word-break: break-word; white-space: pre-wrap; }
+.msg.mine { align-self: flex-start; background: var(--ok-soft, #dcfce7); border-color: var(--ok, #16a34a); }
+.msg .small { display: block; margin-top: 2px; }
