@@ -2,6 +2,7 @@
 // وهو نفس توقيع Route Handlers في Next.js، فيُربط لاحقاً بمسار catch-all واحد دون إعادة كتابة.
 import crypto from 'node:crypto';
 import { getDb, type Db, type Tx } from './db.js';
+import { dispatchPush } from './push.js';
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public extra?: any) { super(message); }
@@ -129,6 +130,8 @@ export async function dispatch(req: Request, pathOverride?: string): Promise<Res
       try { ctx.body = txt ? JSON.parse(txt) : {}; } catch { throw bad('جسم الطلب ليس JSON صحيحاً'); }
     }
     const out = await r.h(ctx);
+    // التريغر في القاعدة أنشأ الإشعارات داخل المعاملة؛ نرسلها كـ Push الآن (لا يرمي أخطاء ولا يعمل بدون مفاتيح VAPID)
+    if (req.method !== 'GET') await dispatchPush(db);
     if (out instanceof Response) return out;
     const headers: Record<string, string> = {};
     const res = json(out ?? { ok: true }, 200, headers);

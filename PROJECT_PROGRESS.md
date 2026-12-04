@@ -34,6 +34,24 @@
 - نشر Vercel/Neon/GitHub (يتطلب تسجيل دخول المستخدم بنفسه)، اختبار الجوال الحقيقي، جدولة النسخ الاحتياطي.
 - تحسين بسيط: جدول عناصر الطلب في نافذة الإدارة (عُدّل العرض، يحتاج مراجعة بصرية).
 
+## Web Push وإشعارات الخلفية + نغمة وسيطك (فرع feature/push-notifications — لم يُدمج)
+**المنجز ومختبر:**
+- db/migrations/010_web_push.sql: إكمال جدول push_subscriptions الموجود من 005 (user_agent, last_seen_at) + عمود notifications.pushed_at. إضافي وآمن ويمكن إعادة تشغيله.
+- app/src/server/webpush.ts: تشفير RFC 8291 وتوقيع VAPID بدون حزم خارجية (node:crypto فقط). مطابق لمتجه الاختبار الرسمي في RFC.
+- app/src/server/push.ts: dispatchPush يحجز الإشعارات غير المرسلة ذرّياً ويرسلها لأجهزة المستخدم، ويحذف الاشتراك عند 404/410. يُستدعى بعد كل طلب كتابة ناجح في core.dispatch. فشله لا يعطّل الطلب. الإشعارات الأقدم من 30 دقيقة تُعلَّم ولا تُرسل. بلا مفاتيح VAPID لا يتغير أي سلوك.
+- المسارات: GET /push/public-key، POST /push/subscribe، POST /push/unsubscribe، POST /push/test (admin.access فقط). الاشتراك يقبل عناوين خدمات Push المعروفة فقط (حماية SSRF).
+- app/public/sw.js: معالج push وnotificationclick (CACHE=v3). عند فتح التطبيق يطلب تشغيل النغمة، وعند الإغلاق يعرض الإشعار فقط.
+- نغمة وسيطك الأصلية public/sounds/wasitak.wav (تُولَّد بـ scripts/gen-assets.mjs) وشارة public/badge-96.png.
+- الواجهة (app/src/ui/push.tsx): بطاقة «تفعيل إشعارات وسيطك» في لوحات التاجر والمندوب والإدارة، حالات (مفعّل/مرفوض/غير مدعوم/آيفون بحاجة إضافة للشاشة الرئيسية)، زر تجربة النغمة، وزر «إرسال إشعار تجريبي» للإدارة. منع تكرار النغمة لنفس الإشعار.
+- vercel.json: استثناء /sounds/ وbadge-96.png من إعادة التوجيه إلى index.html.
+- الاختبارات: tests/webpush.test.ts (4) وtests/push.test.ts (10 تكاملي بقاعدة حقيقية وخدمة Push وهمية تفك التشفير) كلها ناجحة؛ وكسر الكود عمداً أفشل 8 منها. اختبار متصفح Chromium حقيقي 19/19 (تفعيل، اشتراك، Push حقيقي لعامل الخدمة، إشعار بخصائصه، نغمة، إيقاف، المدير، آيفون، إذن مرفوض، المشتري).
+**لم يُختبر (بصدق):**
+- الوصول عبر خدمات Google/Apple الحقيقية وعلى جوال فعلي والتطبيق مغلق (الصندوق بلا إنترنت؛ الاشتراك في الاختبار وهمي).
+- النقر على الإشعار (notificationclick) وفتح الطلب.
+- النغمة المخصصة والتطبيق مغلق غير ممكنة في المتصفح: الصوت وقتها صوت الجوال الافتراضي؛ يلزم تغليف أندرويد (TWA/Capacitor) لاحقاً.
+- اختبارات tests/api.test.ts القديمة (10 من 13) تفشل أصلاً على main لأنها ترسل `phone` بينما الـ API يتوقع `identifier`؛ لم أعدّلها لأنها خارج النطاق.
+**خطوات تفعيل ما بعد الدمج (يدوية):** توليد مفاتيح `npx web-push generate-vapid-keys` (أو tsx بالدالة generateVapidKeys)، ثم وضع VAPID_PUBLIC_KEY وVAPID_PRIVATE_KEY وVAPID_SUBJECT في Vercel، ثم تنفيذ 010_web_push.sql على قاعدة Neon، ثم إعادة النشر.
+
 ## تشغيل واختبار (انظر PROJECT_SETUP.md)
 - `pg_ctlcluster 16 main start` ثم `db/run_tests.sh`
 - `cd app && WASITAK_LOCAL_DRIVER=1 tsx --test tests/api.test.ts`

@@ -6,7 +6,7 @@ import { dispatch } from '../src/server/index';
 import { readUpload } from '../src/server/storage';
 
 const root = path.resolve(import.meta.dirname, '../public');
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.wav': 'audio/wav' };
 const port = Number(process.env.PORT || 3000);
 
 http.createServer(async (req, res) => {
