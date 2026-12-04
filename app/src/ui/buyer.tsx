@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { api, useFetch, Link, useRoute, useMe, useCart, useAction, useToast, Async, Field, Input, Img, Stars, Status, ORDER_STATUS, money, dt, homeFor, Loading } from './common';
 import { AdBanner } from './ads';
 import { Icon } from './icons';
+import { ChatBox } from './chat';
 
 
 // ================= الهيكل =================
@@ -147,7 +148,7 @@ export function CartPage() {
 export function Checkout() {
   const cart = useCart(); const { me } = useMe(); const { go } = useRoute(); const { run, busy } = useAction();
   const geo = useFetch<any>('/public/governorates'); const pm = useFetch<any>('/public/payment-methods');
-  const [f, setF] = useState({ name: me?.user?.full_name || '', phone: me?.user?.phone || '', governorate_id: (() => { try { return localStorage.getItem('ws_gov') || ''; } catch { return ''; } })(), area_id: '', address: '', notes: '', payment_method: 'cod' });
+  const [f, setF] = useState({ name: me?.user?.full_name || '', phone: me?.user?.phone || '', governorate_id: (() => { try { return localStorage.getItem('ws_gov') || ''; } catch { return ''; } })(), area_id: '', address: '', notes: '', payment_method: 'cod' }); const [pin, setPin] = useState<{ lat: number; lng: number } | null>(null); const [pinMsg, setPinMsg] = useState('');
   const [fee, setFee] = useState<any>(null); const key = useRef('o-' + crypto.randomUUID());
   const upd = (k: string) => (e: any) => setF(x => ({ ...x, [k]: e.target.value, ...(k === 'governorate_id' ? { area_id: '' } : {}) }));
   useEffect(() => { if (!f.governorate_id) { setFee(null); return; } api(`/public/delivery-fee?governorate_id=${f.governorate_id}${f.area_id ? '&area_id=' + f.area_id : ''}`).then(setFee).catch(() => setFee(null)); }, [f.governorate_id, f.area_id]);
@@ -157,7 +158,7 @@ export function Checkout() {
   const areas = geo.data?.areas.filter((a: any) => a.governorate_id === f.governorate_id) || [];
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const r = await run(() => api('/orders', { body: { items: cart.lines.map(l => ({ variant_id: l.variant_id, qty: l.qty })), ...f, area_id: f.area_id || null, idempotency_key: key.current } }));
+    const r = await run(() => api('/orders', { body: { items: cart.lines.map(l => ({ variant_id: l.variant_id, qty: l.qty })), ...f, area_id: f.area_id || null, dest_lat: pin?.lat ?? null, dest_lng: pin?.lng ?? null, idempotency_key: key.current } }));
     if (r) { cart.clear(); go('/orders/' + r.order.id + '?new=1'); }
   };
   const fn = Number(fee?.fee || 0);
@@ -166,7 +167,8 @@ export function Checkout() {
       <div className="grid g2"><Field label="الاسم"><Input required value={f.name} onChange={upd('name')} autoComplete="name" /></Field><Field label="رقم الهاتف"><Input required dir="ltr" inputMode="tel" value={f.phone} onChange={upd('phone')} autoComplete="tel" /></Field></div>
       <div className="grid g2"><Field label="المحافظة"><select className="input" required value={f.governorate_id} onChange={upd('governorate_id')}><option value="">اختر…</option>{geo.data?.governorates.map((g: any) => <option key={g.id} value={g.id}>{g.name_ar}</option>)}</select></Field>
         <Field label="المنطقة"><select className="input" value={f.area_id} onChange={upd('area_id')} disabled={!areas.length}><option value="">{areas.length ? 'اختر…' : 'غير مطلوبة'}</option>{areas.map((a: any) => <option key={a.id} value={a.id}>{a.name_ar}</option>)}</select></Field></div>
-      <Field label="العنوان التفصيلي"><textarea className="input" required minLength={5} value={f.address} onChange={upd('address')} placeholder="الحي، الشارع، أقرب معلم" /></Field>
+      <Field label="العنوان التفصيلي (الحارة / الشارع / أقرب معلم)"><textarea className="input" required minLength={5} value={f.address} onChange={upd('address')} placeholder="مثال: حارة الضباط، شارع ...، بجوار ..." /></Field>
+      <div className="stack"><button type="button" className="btn secondary" onClick={() => { setPinMsg('جارٍ تحديد موقعك…'); if (!('geolocation' in navigator)) { setPinMsg('جهازك لا يدعم تحديد الموقع'); return; } navigator.geolocation.getCurrentPosition(p => { setPin({ lat: p.coords.latitude, lng: p.coords.longitude }); setPinMsg('تم حفظ موقعك ليصل إليك المندوب بسهولة'); }, () => setPinMsg('تعذر تحديد الموقع، يمكنك المتابعة بكتابة العنوان'), { enableHighAccuracy: true, timeout: 15000 }); }}><Icon name="pin" size={16} /> {pin ? 'تحديث موقعي' : 'حدد موقعي الحالي (اختياري)'}</button>{pinMsg && <div className="small muted">{pinMsg}</div>}</div>
       <Field label="ملاحظات التوصيل (اختياري)"><Input value={f.notes} onChange={upd('notes')} /></Field>
       <Field label="طريقة الدفع"><div className="stack">{pm.data?.methods.map((m: any) => <label key={m.code} className="card flat row" style={{ cursor: 'pointer' }}><input type="radio" name="pm" checked={f.payment_method === m.code} onChange={() => setF(x => ({ ...x, payment_method: m.code }))} /> <b>{m.name_ar}</b></label>)}</div></Field></div>
     <div className="card stack"><h3>ملخص الطلب</h3>
@@ -190,20 +192,31 @@ export function Orders() {
     : <div className="card empty">لا توجد طلبات بعد. <Link href="/shop">ابدأ التسوق</Link></div>}</Async></>;
 }
 
+const km = (a: number[], b: number[]) => { const r = (x: number) => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLn = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLn / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 function TrackMap({ id }: { id: string }) {
-  const [t, setT] = useState<any>(null); const box = useRef<HTMLDivElement>(null); const map = useRef<any>(null); const marker = useRef<any>(null);
+  const [t, setT] = useState<any>(null); const [hasL, setHasL] = useState(!!(window as any).L);
+  const box = useRef<HTMLDivElement>(null); const map = useRef<any>(null); const agentM = useRef<any>(null); const destM = useRef<any>(null);
   useEffect(() => { let live = true; const tick = () => api('/orders/' + id + '/tracking').then(x => live && setT(x)).catch(() => {}); tick(); const h = setInterval(tick, 8000); return () => { live = false; clearInterval(h); }; }, [id]);
+  // مكتبة الخرائط تُحمَّل بعد الصفحة؛ ننتظرها بدل الفشل الصامت
+  useEffect(() => { if (hasL) return; const h = setInterval(() => { if ((window as any).L) { setHasL(true); clearInterval(h); } }, 500); return () => clearInterval(h); }, [hasL]);
+  useEffect(() => () => { try { map.current?.remove(); } catch {} map.current = null; }, []);
   useEffect(() => {
     const L = (window as any).L; if (!L || !box.current || !t?.location) return;
-    const pos = [t.location.lat, t.location.lng];
-    if (!map.current) { map.current = L.map(box.current).setView(pos, 15); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map.current); marker.current = L.marker(pos).addTo(map.current); }
-    else { marker.current.setLatLng(pos); map.current.panTo(pos); }
-  }, [t]);
-  if (!t?.active) return null;
+    const pos = [t.location.lat, t.location.lng]; const dest = t.dest ? [t.dest.lat, t.dest.lng] : null;
+    if (!map.current) {
+      map.current = L.map(box.current).setView(pos, 15); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map.current);
+      agentM.current = L.marker(pos).addTo(map.current).bindTooltip('المندوب');
+      if (dest) destM.current = L.circleMarker(dest, { radius: 9, color: '#0f766e', fillColor: '#0f766e', fillOpacity: .9 }).addTo(map.current).bindTooltip('موقع التسليم');
+    } else agentM.current.setLatLng(pos);
+    if (dest) map.current.fitBounds([pos, dest], { padding: [40, 40], maxZoom: 16 }); else map.current.panTo(pos);
+  }, [t, hasL]);
+  if (!t) return null;
+  if (!t.active) return t.agent && ['ready_for_delivery'].includes(t.status) ? <div className="card stack"><h3 className="row" style={{ gap: 6 }}><Icon name="truck" /> تتبع المندوب</h3><div className="alert">تم إسناد طلبك للمندوب <b>{t.agent.full_name}</b>. سيظهر موقعه على الخريطة فور خروجه للتوصيل.</div></div> : null;
+  const away = t.location && t.dest ? km([t.location.lat, t.location.lng], [t.dest.lat, t.dest.lng]) : null;
   return <div className="card stack"><h3 className="row" style={{ gap: 6 }}><Icon name="truck" /> تتبع المندوب مباشرة</h3>
-    {t.location ? <><div className="mapbox" ref={box}>{!(window as any).L && <span className="muted">تعذر تحميل الخريطة</span>}</div>
-      <div className="small muted">آخر تحديث: {dt(t.location.recorded_at)} · <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${t.location.lat}&mlon=${t.location.lng}#map=16/${t.location.lat}/${t.location.lng}`}>فتح في OpenStreetMap</a></div></>
-      : <div className="alert">المندوب في الطريق، وسيظهر موقعه فور مشاركته.</div>}</div>;
+    {t.location ? <><div className="mapbox" ref={box}>{!hasL && <span className="muted">جارٍ تحميل الخريطة…</span>}</div>
+      <div className="small muted">{away != null && <b>يبعد عنك حوالي {away < 1 ? Math.round(away * 1000) + ' متر' : away.toFixed(1) + ' كم'} · </b>}آخر تحديث: {dt(t.location.recorded_at)} · <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${t.location.lat}&mlon=${t.location.lng}#map=16/${t.location.lat}/${t.location.lng}`}>فتح في OpenStreetMap</a></div></>
+      : <div className="alert">المندوب {t.agent?.full_name} في الطريق إليك، وسيظهر موقعه فور مشاركته.</div>}</div>;
 }
 
 export function OrderDetail({ id }: { id: string }) {
@@ -212,6 +225,7 @@ export function OrderDetail({ id }: { id: string }) {
     {search.get('new') && <div className="alert ok"><Icon name="check-circle" /> تم استلام طلبك بنجاح. رقم الطلب <b className="num">{o.order_number}</b> — سنتواصل معك قريباً.</div>}
     <div className="row between"><h1 style={{ margin: 0 }}>طلب <span className="num">{o.order_number}</span></h1><Status map={ORDER_STATUS} v={o.status} /></div>
     <TrackMap id={id} />
+    {d.agent && ['ready_for_delivery', 'out_for_delivery', 'delivered'].includes(o.status) && <div className="card stack"><h3 className="row" style={{ gap: 6 }}><Icon name="chat" /> مراسلة المندوب</h3><ChatBox orderId={id} who="buyer" /></div>}
     <div className="two" style={{ alignItems: 'start' }}>
       <div className="card stack"><h3>المنتجات</h3>{d.items.map((i: any, k: number) => <div key={k} className="row between"><span>{i.product_name} × {i.quantity}</span><b className="num">{money(i.line_total, o.currency)}</b></div>)}
         <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%' }} /><div className="row between"><span>المجموع</span><span className="num">{money(o.subtotal, o.currency)}</span></div>

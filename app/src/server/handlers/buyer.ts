@@ -7,13 +7,17 @@ const orderZ = z.object({
   name: z.string().trim().min(2).max(100), phone: z.string().trim().min(7).max(20),
   address: z.string().trim().min(5).max(400), notes: z.string().max(400).nullish(),
   payment_method: z.string().min(2).max(30), idempotency_key: z.string().min(8).max(80),
+  dest_lat: z.number().min(-90).max(90).nullish(), dest_lng: z.number().min(-180).max(180).nullish(),
 });
 
 route('POST', '/orders', { roles: ['buyer'] }, async (c) => {
   const b = orderZ.parse(c.body);
-  const id = await c.db.tx(async t => (await t.query('SELECT create_order($1,$2::jsonb,$3,$4,$5,$6,$7,$8,$9,$10) AS id',
-    [c.user!.id, JSON.stringify(b.items), b.governorate_id, b.area_id || null, b.name, b.phone.replace(/[\s\-()]/g, ''), b.address, b.notes || null, b.payment_method, b.idempotency_key])).rows[0].id,
-    { userId: c.user!.id });
+  const id = await c.db.tx(async t => {
+    const oid = (await t.query('SELECT create_order($1,$2::jsonb,$3,$4,$5,$6,$7,$8,$9,$10) AS id',
+      [c.user!.id, JSON.stringify(b.items), b.governorate_id, b.area_id || null, b.name, b.phone.replace(/[\s\-()]/g, ''), b.address, b.notes || null, b.payment_method, b.idempotency_key])).rows[0].id;
+    if (b.dest_lat != null && b.dest_lng != null) await t.query('UPDATE orders SET dest_lat = $2, dest_lng = $3 WHERE id = $1', [oid, b.dest_lat, b.dest_lng]);
+    return oid;
+  }, { userId: c.user!.id });
   const o = (await c.db.query('SELECT id, order_number, total, currency FROM orders WHERE id = $1', [id])).rows[0];
   return { order: o };
 });
@@ -52,7 +56,9 @@ route('POST', '/orders/:id/cancel', { roles: ['buyer'] }, async (c) => {
 // تتبع آخر موقع للمندوب: للمشتري صاحب الطلب فقط وأثناء التوصيل النشط
 route('GET', '/orders/:id/tracking', { roles: ['buyer'] }, async (c) => {
   const o = await ownOrder(c, c.params.id);
-  if (o.status !== 'out_for_delivery') return { active: false, status: o.status };
+  const agent = o.agent_id ? (await c.db.query('SELECT u.full_name FROM delivery_agents a JOIN users u ON u.id = a.user_id WHERE a.id = $1', [o.agent_id])).rows[0] || null : null;
+  if (o.status !== 'out_for_delivery') return { active: false, status: o.status, agent };
   const loc = (await c.db.query('SELECT lat, lng, recorded_at FROM agent_locations WHERE order_id = $1 ORDER BY id DESC LIMIT 1', [o.id])).rows[0];
-  return { active: true, status: o.status, location: loc || null };
+  const dest = o.dest_lat != null && o.dest_lng != null ? { lat: o.dest_lat, lng: o.dest_lng } : null;
+  return { active: true, status: o.status, agent, dest, location: loc || null };
 });
