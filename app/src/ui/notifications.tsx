@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { api, useFetch, useMe, useRoute, useToast, dt } from './common';
 import { Icon } from './icons';
+import { playWasitakSound } from './push';
 
 // جرس الإشعارات: يفحص الخادم كل 15 ثانية، ويُظهر تنبيهاً فور وصول إشعار جديد
 export function NotificationBell() {
@@ -11,7 +12,7 @@ export function NotificationBell() {
   useEffect(() => {
     const items: any[] = r.data?.items || []; if (!r.data) return;
     const top = items.length ? Number(items[0].id) : 0;
-    if (seen.current !== null && top > seen.current) { const n = items[0]; try { navigator.vibrate?.(200); } catch {} toast(n.title + (n.body ? ' — ' + n.body : ''), 'ok'); }
+    if (seen.current !== null && top > seen.current) { const n = items[0]; try { navigator.vibrate?.(200); } catch {} playWasitakSound(Number(n.id)); toast(n.title + (n.body ? ' — ' + n.body : ''), 'ok'); }
     seen.current = Math.max(seen.current ?? 0, top);
   }, [r.data]);
   useEffect(() => { if (!open) return; const f = (e: MouseEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false); }; addEventListener('mousedown', f); return () => removeEventListener('mousedown', f); }, [open]);

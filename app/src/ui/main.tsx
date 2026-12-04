@@ -6,15 +6,16 @@ import { BuyerLayout, Home, Shop, ProductPage, CartPage, Checkout, Orders, Order
 import { MerchantApp } from './merchant';
 import { AdminApp } from './admin';
 import { AgentApp } from './agent';
+import { PushBridge } from './push';
 
 function App() {
   const { path, go } = useRoute(); const { me } = useMe(); const u = me?.user;
   // توجيه تلقائي حسب نوع الحساب: الموظف/التاجر/المندوب لا يتصفحون واجهة المشتري من الجذر
   useEffect(() => { if (u && path === '/login') go(homeFor(u), true); }, [u, path]);
   if (!me) return <div className="wrap" style={{ paddingTop: 40 }}><Loading /></div>;
-  if (path.startsWith('/admin')) return <AdminApp />;
-  if (path.startsWith('/merchant')) return <MerchantApp />;
-  if (path.startsWith('/agent')) return <AgentApp />;
+  if (path.startsWith('/admin')) return <><PushBridge /><AdminApp /></>;
+  if (path.startsWith('/merchant')) return <><PushBridge /><MerchantApp /></>;
+  if (path.startsWith('/agent')) return <><PushBridge /><AgentApp /></>;
   let m: any, page: React.ReactNode;
   if (path === '/') page = <Home />;
   else if (path === '/shop') page = <Shop />;
@@ -27,7 +28,7 @@ function App() {
   else if (path === '/login') page = <AuthPage initial="login" key="l" />;
   else if (path === '/register') page = <AuthPage initial="register" key="r" />;
   else page = <div className="card empty"><h2>الصفحة غير موجودة</h2><Link href="/" className="btn">العودة للرئيسية</Link></div>;
-  return <BuyerLayout>{page}</BuyerLayout>;
+  return <><PushBridge /><BuyerLayout>{page}</BuyerLayout></>;
 }
 
 createRoot(document.getElementById('root')!).render(

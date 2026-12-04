@@ -3,6 +3,6 @@
   "outputDirectory": "public",
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?__path=:path*" },
-    { "source": "/((?!api/|assets/|icon\\.svg|icon-maskable\\.svg|icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|apple-touch-icon\\.png|manifest\\.webmanifest|sw\\.js).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|icon\\.svg|icon-maskable\\.svg|icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|badge-96\\.png|sounds/|apple-touch-icon\\.png|manifest\\.webmanifest|sw\\.js).*)", "destination": "/index.html" }
   ]
 }

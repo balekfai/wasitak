@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useRoute, useMe, api } from './common';
 import { Icon } from './icons';
 import { NotificationBell } from './notifications';
+import { PushSetup } from './push';
 
 export interface NavItem { href: string; icon: string; label: string; section?: string }
 export function DashShell({ title, nav, children, badge }: { title: string; nav: NavItem[]; children: React.ReactNode; badge?: React.ReactNode }) {
@@ -19,5 +20,5 @@ export function DashShell({ title, nav, children, badge }: { title: string; nav:
     </aside>
     <div style={{ minWidth: 0 }}>
       <div className="mtop"><button aria-label="القائمة" onClick={() => setOpen(true)}><Icon name="menu" size={24} /></button><b style={{ flex: 1 }}>وسيطك · {title}</b>{badge}<NotificationBell /></div>
-      <div className="main">{children}</div></div></div>;
+      <div className="main"><div className="stack" style={{ marginBottom: 12 }}><PushSetup /></div>{children}</div></div></div>;
 }
