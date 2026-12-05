@@ -3,6 +3,7 @@ import { api, useFetch, Link, useRoute, useMe, useCart, useAction, useToast, Asy
 import { AdBanner } from './ads';
 import { Icon } from './icons';
 import { ChatBox } from './chat';
+import { ComplaintModal } from './support';
 
 
 // ================= الهيكل =================
@@ -220,11 +221,12 @@ function TrackMap({ id }: { id: string }) {
 }
 
 export function OrderDetail({ id }: { id: string }) {
-  const r = useFetch<any>('/orders/' + id); const { run, busy } = useAction(); const { search } = useRoute();
+  const r = useFetch<any>('/orders/' + id); const { run, busy } = useAction(); const { search } = useRoute(); const [complain, setComplain] = useState(false);
   return <Async r={r}>{d => { const o = d.order; return <div className="stack">
     {search.get('new') && <div className="alert ok"><Icon name="check-circle" /> تم استلام طلبك بنجاح. رقم الطلب <b className="num">{o.order_number}</b> — سنتواصل معك قريباً.</div>}
     <div className="row between"><h1 style={{ margin: 0 }}>طلب <span className="num">{o.order_number}</span></h1><Status map={ORDER_STATUS} v={o.status} /></div>
     <TrackMap id={id} />
+    <div><button className="btn ghost sm" onClick={() => setComplain(true)}><Icon name="alert" size={16} /> الإبلاغ عن مشكلة في هذا الطلب</button></div>{complain && <ComplaintModal orderId={id} orderNo={o.order_number} onClose={() => setComplain(false)} />}
     {d.agent && ['ready_for_delivery', 'out_for_delivery', 'delivered'].includes(o.status) && <div className="card stack"><h3 className="row" style={{ gap: 6 }}><Icon name="chat" /> مراسلة المندوب</h3><ChatBox orderId={id} who="buyer" /></div>}
     <div className="two" style={{ alignItems: 'start' }}>
       <div className="card stack"><h3>المنتجات</h3>{d.items.map((i: any, k: number) => <div key={k} className="row between"><span>{i.product_name} × {i.quantity}</span><b className="num">{money(i.line_total, o.currency)}</b></div>)}
@@ -244,7 +246,7 @@ export function Account() {
   const u = me?.user; if (!u || homeFor(u) !== '/') return <Loading />;
   return <div className="auth stack"><h1>حسابي</h1><div className="card stack"><div><span className="muted">الاسم:</span> <b>{u.full_name}</b></div><div><span className="muted">الهاتف:</span> <b className="num" dir="ltr">{u.phone}</b></div>
     {u.is_demo && <span className="badge warn">حساب تجريبي معزول</span>}
-    <Link href="/orders" className="btn secondary">طلباتي</Link>
+    <Link href="/orders" className="btn secondary">طلباتي</Link><Link href="/complaints" className="btn secondary">شكاواي</Link>
     <button className="btn ghost" onClick={async () => { await api('/auth/logout', { method: 'POST', body: {} }); await refresh(); go('/'); }}>تسجيل الخروج</button></div></div>;
 }
 
