@@ -7,6 +7,7 @@ import { MerchantApp } from './merchant';
 import { AdminApp } from './admin';
 import { AgentApp } from './agent';
 import { PushBridge } from './push';
+import { MyComplaints } from './support';
 
 // فتح التطبيق من الأيقونة: الرابط يكون «/?source=pwa» أو «/account» (آيفون يحفظ الصفحة التي كنت فيها وقت الإضافة).
 // نعيد المستخدم إلى آخر صفحة كان فيها إن كانت تناسب حسابه، وإلا إلى لوحته (تاجر/مندوب/إدارة). مرة واحدة فقط عند التحميل الأول.
@@ -48,6 +49,7 @@ function App() {
   else if (path === '/orders') page = <Orders />;
   else if ((m = match('/orders/:id', path))) page = <OrderDetail id={m.id} />;
   else if (path === '/account') page = <Account />;
+  else if (path === '/complaints') page = <MyComplaints />;
   else if (path === '/login') page = <AuthPage initial="login" key="l" />;
   else if (path === '/register') page = <AuthPage initial="register" key="r" />;
   else page = <div className="card empty"><h2>الصفحة غير موجودة</h2><Link href="/" className="btn">العودة للرئيسية</Link></div>;
