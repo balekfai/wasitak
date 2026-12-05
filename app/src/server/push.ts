@@ -4,7 +4,7 @@
 import type { Db } from './db.js';
 import { sendWebPush, vapidFromEnv, type PushSub } from './webpush.js';
 
-const PUSH_TYPES = new Set(['order_new', 'order_assigned', 'order_available', 'order_unassigned', 'chat_message', 'complaint_new']);
+const PUSH_TYPES = new Set(['order_new', 'order_assigned', 'order_available', 'order_unassigned', 'chat_message', 'complaint_new', 'payment_proof', 'order_paid']);
 const URGENT = new Set(['order_new', 'order_available']);       // تبقى ظاهرة حتى يتفاعل المستخدم
 const BATCH = 50;                                               // أقصى عدد إشعارات في كل مرور
 export const PUSH_HOSTS = ['fcm.googleapis.com', 'web.push.apple.com', '.push.apple.com', '.push.services.mozilla.com', '.notify.windows.com'];
@@ -28,7 +28,7 @@ export function buildPayload(n: Notif) {
     icon: '/icon-192.png', badge: '/badge-96.png',
     tag: n.type === 'chat_message' ? 'chat-' + n.entity_id : n.type === 'complaint_new' ? 'complaint-' + n.entity_id : n.entity === 'order' && n.entity_id ? 'order-' + n.entity_id : 'n-' + n.id, renotify: true,
     requireInteraction: URGENT.has(n.type), vibrate: [200, 100, 200, 100, 400], lang: 'ar', dir: 'rtl',
-    data: { url: n.type === 'complaint_new' ? '/admin/complaints' : n.type === 'chat_message' && n.role === 'buyer' ? '/orders/' + n.entity_id : n.entity === 'order' ? targetFor(n.role, n.is_staff) : '/', nid: Number(n.id), type: n.type },
+    data: { url: n.type === 'complaint_new' ? '/admin/complaints' : n.type === 'payment_proof' ? '/admin/payments' : n.type === 'chat_message' && n.role === 'buyer' ? '/orders/' + n.entity_id : n.entity === 'order' ? targetFor(n.role, n.is_staff) : '/', nid: Number(n.id), type: n.type },
   };
 }
 

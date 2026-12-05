@@ -112,7 +112,7 @@ route('PUT', '/merchant/products/:id/stock', R, async (c) => {
 // طلبات التاجر: بنوده فقط، وبلا هاتف المشتري، وبسعر التاجر لا سعر البيع
 route('GET', '/merchant/orders', R, async (c) => {
   const m = await me(c);
-  const rows = (await c.db.query(`SELECT o.id, o.order_number, o.status, o.created_at, g.name_ar AS governorate, split_part(o.recipient_name, ' ', 1) AS recipient,
+  const rows = (await c.db.query(`SELECT o.id, o.order_number, o.status, o.created_at, o.payment_method, EXISTS (SELECT 1 FROM payments p WHERE p.order_id = o.id AND p.status = 'collected') AS paid, g.name_ar AS governorate, split_part(o.recipient_name, ' ', 1) AS recipient,
       json_agg(json_build_object('name', i.product_name, 'qty', i.quantity, 'unit', i.merchant_unit_price, 'currency', i.merchant_currency)) AS items,
       sum(i.merchant_unit_price * i.quantity) AS merchant_total
       FROM order_items i JOIN orders o ON o.id = i.order_id JOIN governorates g ON g.id = o.governorate_id

@@ -8,5 +8,6 @@ import './handlers/agent.js';
 import './handlers/notifications.js';
 import './handlers/chat.js';
 import './handlers/support.js';
+import './handlers/wallet.js';
 import './handlers/restaurants.js';
 export { dispatch } from './core.js';

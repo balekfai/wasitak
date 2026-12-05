@@ -75,7 +75,7 @@ export function AgentApp() {
       {d.orders.length ? d.orders.map((o: any) => <div key={o.id} className="card stack"><div className="row between"><b className="num">{o.order_number}</b><Status map={ORDER_STATUS} v={o.status} /></div>
         <div><b>{o.recipient_name}</b> · <a href={'tel:' + o.recipient_phone} className="num" dir="ltr">{o.recipient_phone}</a></div><div className="muted">{fullAddress(o)}</div>{o.delivery_notes && <div className="small">ملاحظات: {o.delivery_notes}</div>}
         <div className="small">{o.items.map((i: any) => `${i.name} × ${i.qty}`).join('، ')}</div>
-        <div className="row between"><span>المبلغ المطلوب تحصيله ({o.payment_method === 'cod' ? 'عند الاستلام' : o.payment_method})</span><b className="price num">{money(o.total, o.currency)}</b></div>
+        {o.payment_method === 'cod' ? <div className="row between"><span>المبلغ المطلوب تحصيله (عند الاستلام)</span><b className="price num">{money(o.total, o.currency)}</b></div> : <div className="alert ok"><Icon name="check-circle" /> مدفوع مسبقاً إلكترونياً — لا تحصّل أي مبلغ من العميل</div>}
         <div className="row"><a className="btn secondary sm" href={'tel:' + o.recipient_phone}><Icon name="phone-call" size={16} /> اتصال</a>
           {['ready_for_delivery', 'out_for_delivery'].includes(o.status) && <a className="btn secondary sm" target="_blank" rel="noreferrer" href={mapsUrl(o)}><Icon name="pin" size={16} /> الخريطة</a>}
           {['ready_for_delivery', 'out_for_delivery'].includes(o.status) && <button className="btn secondary sm" onClick={() => setChatOpen(chatOpen === o.id ? null : o.id)}><Icon name="chat" size={16} /> {chatOpen === o.id ? 'إخفاء الرسائل' : 'رسائل العميل'}</button>}

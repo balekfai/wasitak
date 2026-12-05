@@ -118,7 +118,8 @@ function MOrders() {
       <div className="muted small">{dt(o.created_at)} · {o.governorate}</div>
       {o.items.map((i: any, k: number) => <div key={k} className="row between"><span>{i.name} × {i.qty}</span><span className="num">{money(i.unit * i.qty, i.currency)}</span></div>)}
       <div className="row between bold" style={{ marginTop: 6 }}><span>مستحقك من الطلب</span><span className="num">{money(o.merchant_total, o.items[0]?.currency)}</span></div>
-        {NEXT[o.status] && <button className="btn block" style={{ marginTop: 10 }} disabled={busy} onClick={() => run(() => api(`/merchant/orders/${o.id}/status`, { body: { to: NEXT[o.status][0] } }), 'تم تحديث حالة الطلب').then(r.reload)}><Icon name="check" size={16} /> {NEXT[o.status][1]}</button>}</div>)}</div>
+        {o.payment_method !== 'cod' && !o.paid && !['delivered', 'cancelled'].includes(o.status) && <div className="alert warn" style={{ marginTop: 10 }}>بانتظار تأكيد الدفع الإلكتروني من وسيطك — سيصلك إشعار لتبدأ التجهيز.</div>}
+        {NEXT[o.status] && (o.payment_method === 'cod' || o.paid) && <button className="btn block" style={{ marginTop: 10 }} disabled={busy} onClick={() => run(() => api(`/merchant/orders/${o.id}/status`, { body: { to: NEXT[o.status][0] } }), 'تم تحديث حالة الطلب').then(r.reload)}><Icon name="check" size={16} /> {NEXT[o.status][1]}</button>}</div>)}</div>
       : <div className="card empty">لا طلبات بعد.</div>}</Async></>;
 }
 
