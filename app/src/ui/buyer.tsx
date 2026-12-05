@@ -4,6 +4,7 @@ import { AdBanner } from './ads';
 import { Icon } from './icons';
 import { ChatBox } from './chat';
 import { ComplaintModal } from './support';
+import { PaymentPanel } from './wallet';
 
 
 // ================= الهيكل =================
@@ -27,7 +28,7 @@ export function BuyerLayout({ children }: { children: React.ReactNode }) {
       <select aria-label="المحافظة" value={gov} onChange={e => setGov(e.target.value)}><option value="">كل المحافظات</option>{govs.data?.governorates.map((g: any) => <option key={g.id} value={g.id}>{g.name_ar}</option>)}</select>
     </div></div>
     <main className="wrap" style={{ paddingTop: 16 }}>{children}</main>
-    <footer className="footer wrap">وسيطك — منصة التجارة والوساطة الرقمية · الدفع عند الاستلام</footer>
+    <footer className="footer wrap">وسيطك — منصة التجارة والوساطة الرقمية · الدفع عند الاستلام أو بالتحويل الإلكتروني</footer>
     <nav className="bottomnav" aria-label="التنقل">{nav.map(([h, i, l]) =>
       <Link key={h} href={h} className={path === h ? 'on' : ''}><span className="bi"><Icon name={i} size={22} /></span>{l}{h === '/cart' && cart.count > 0 && <span className="cartbadge" style={{ left: '28%' }}>{cart.count}</span>}</Link>)}</nav>
   </>;
@@ -171,7 +172,7 @@ export function Checkout() {
       <Field label="العنوان التفصيلي (الحارة / الشارع / أقرب معلم)"><textarea className="input" required minLength={5} value={f.address} onChange={upd('address')} placeholder="مثال: حارة الضباط، شارع ...، بجوار ..." /></Field>
       <div className="stack"><button type="button" className="btn secondary" onClick={() => { setPinMsg('جارٍ تحديد موقعك…'); if (!('geolocation' in navigator)) { setPinMsg('جهازك لا يدعم تحديد الموقع'); return; } navigator.geolocation.getCurrentPosition(p => { setPin({ lat: p.coords.latitude, lng: p.coords.longitude }); setPinMsg('تم حفظ موقعك ليصل إليك المندوب بسهولة'); }, () => setPinMsg('تعذر تحديد الموقع، يمكنك المتابعة بكتابة العنوان'), { enableHighAccuracy: true, timeout: 15000 }); }}><Icon name="pin" size={16} /> {pin ? 'تحديث موقعي' : 'حدد موقعي الحالي (اختياري)'}</button>{pinMsg && <div className="small muted">{pinMsg}</div>}</div>
       <Field label="ملاحظات التوصيل (اختياري)"><Input value={f.notes} onChange={upd('notes')} /></Field>
-      <Field label="طريقة الدفع"><div className="stack">{pm.data?.methods.map((m: any) => <label key={m.code} className="card flat row" style={{ cursor: 'pointer' }}><input type="radio" name="pm" checked={f.payment_method === m.code} onChange={() => setF(x => ({ ...x, payment_method: m.code }))} /> <b>{m.name_ar}</b></label>)}</div></Field></div>
+      <Field label="طريقة الدفع"><div className="stack">{pm.data?.methods.map((m: any) => <label key={m.code} className="card flat row" style={{ cursor: 'pointer' }}><input type="radio" name="pm" checked={f.payment_method === m.code} onChange={() => setF(x => ({ ...x, payment_method: m.code }))} /> <b>{m.name_ar}</b></label>)}{f.payment_method !== 'cod' && <div className="alert small">بعد تأكيد الطلب ستظهر لك بيانات حساب وسيطك لتحويل المبلغ، ثم ترسل إثبات التحويل ليبدأ تجهيز طلبك.</div>}</div></Field></div>
     <div className="card stack"><h3>ملخص الطلب</h3>
       {cart.lines.map(l => <div key={l.variant_id} className="row between small"><span>{l.name} × {l.qty}</span><span className="num">{money(l.price * l.qty, l.currency)}</span></div>)}
       <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%' }} />
@@ -225,6 +226,7 @@ export function OrderDetail({ id }: { id: string }) {
   return <Async r={r}>{d => { const o = d.order; return <div className="stack">
     {search.get('new') && <div className="alert ok"><Icon name="check-circle" /> تم استلام طلبك بنجاح. رقم الطلب <b className="num">{o.order_number}</b> — سنتواصل معك قريباً.</div>}
     <div className="row between"><h1 style={{ margin: 0 }}>طلب <span className="num">{o.order_number}</span></h1><Status map={ORDER_STATUS} v={o.status} /></div>
+    <PaymentPanel orderId={id} />
     <TrackMap id={id} />
     <div><button className="btn ghost sm" onClick={() => setComplain(true)}><Icon name="alert" size={16} /> الإبلاغ عن مشكلة في هذا الطلب</button></div>{complain && <ComplaintModal orderId={id} orderNo={o.order_number} onClose={() => setComplain(false)} />}
     {d.agent && ['ready_for_delivery', 'out_for_delivery', 'delivered'].includes(o.status) && <div className="card stack"><h3 className="row" style={{ gap: 6 }}><Icon name="chat" /> مراسلة المندوب</h3><ChatBox orderId={id} who="buyer" /></div>}
@@ -232,7 +234,7 @@ export function OrderDetail({ id }: { id: string }) {
       <div className="card stack"><h3>المنتجات</h3>{d.items.map((i: any, k: number) => <div key={k} className="row between"><span>{i.product_name} × {i.quantity}</span><b className="num">{money(i.line_total, o.currency)}</b></div>)}
         <hr style={{ border: 0, borderTop: '1px solid var(--line)', width: '100%' }} /><div className="row between"><span>المجموع</span><span className="num">{money(o.subtotal, o.currency)}</span></div>
         <div className="row between"><span>التوصيل</span><span className="num">{money(o.delivery_fee, o.currency)}</span></div><div className="row between"><b>الإجمالي</b><b className="price num">{money(o.total, o.currency)}</b></div>
-        <div className="muted small">الدفع: عند الاستلام</div></div>
+        </div>
       <div className="stack"><div className="card stack"><h3>التوصيل</h3><div>{o.recipient_name} · <span className="num" dir="ltr">{o.recipient_phone}</span></div><div className="muted">{o.governorate} — {o.address_detail}</div>
         {d.agent && <div className="row between"><span><Icon name="truck" size={16} /> المندوب: <b>{d.agent.full_name}</b></span><a className="btn sm secondary" href={'tel:' + d.agent.phone}><Icon name="phone-call" size={16} /> اتصال</a></div>}</div>
         <div className="card"><h3>سجل الحالات</h3><ul className="timeline">{d.history.map((h: any, i: number) => <li key={i}><Status map={ORDER_STATUS} v={h.to_status} /> <span className="muted small">{dt(h.created_at)}</span></li>)}</ul></div>

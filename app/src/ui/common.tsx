@@ -122,11 +122,11 @@ async function shrink(file: File): Promise<Blob> {
     return b && b.size < file.size ? b : file;
   } catch { return file; }
 }
-export async function uploadImage(file: File): Promise<string> {
+export async function uploadImage(file: File, path = '/merchant/uploads'): Promise<string> {
   if (file.size > 25 * 1024 * 1024) throw new Error('الصورة كبيرة جداً');
   const body = await shrink(file);
   if (body.size > 4_000_000) throw new Error('الصورة كبيرة، اختر صورة أصغر');
-  const r = await api<{ url: string }>('/merchant/uploads', { raw: body, method: 'POST' });
+  const r = await api<{ url: string }>(path, { raw: body, method: 'POST' });
   return r.url;
   }
 // ================= السلة (localStorage مع تحقق كامل من الخادم عند الطلب) =================

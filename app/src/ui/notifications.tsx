@@ -19,7 +19,7 @@ export function NotificationBell() {
   if (!me?.user) return null;
   const role = me.user.role; const unread = r.data?.unread || 0;
   const target = () => me.user!.is_staff ? '/admin/orders' : role === 'merchant' ? '/merchant/orders' : role === 'delivery_agent' ? '/agent' : '/orders';
-  const click = async (n: any) => { if (!n.read_at) await api('/notifications/read', { body: { ids: [Number(n.id)] } }).catch(() => {}); r.reload(); setOpen(false); if (n.entity === 'complaint') go(me.user!.is_staff ? '/admin/complaints' : '/complaints'); else if (n.entity === 'order') go(role === 'buyer' && n.entity_id ? '/orders/' + n.entity_id : target()); };
+  const click = async (n: any) => { if (!n.read_at) await api('/notifications/read', { body: { ids: [Number(n.id)] } }).catch(() => {}); r.reload(); setOpen(false); if (n.entity === 'payment_proof') go('/admin/payments'); else if (n.entity === 'complaint') go(me.user!.is_staff ? '/admin/complaints' : '/complaints'); else if (n.entity === 'order') go(role === 'buyer' && n.entity_id ? '/orders/' + n.entity_id : target()); };
   return <div className="bell" ref={box}>
     <button type="button" className="bellbtn" aria-label={`الإشعارات${unread ? ` (${unread} غير مقروء)` : ''}`} aria-expanded={open} onClick={() => setOpen(o => !o)}>
       <Icon name="bell" size={22} />{unread > 0 && <span className="cartbadge">{unread > 9 ? '9+' : unread}</span>}</button>
