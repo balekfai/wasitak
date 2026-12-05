@@ -32,6 +32,8 @@ export const useRoute = () => useContext(RouteCtx);
 export function RouterProvider({ children }: { children: React.ReactNode }) {
   const [loc, setLoc] = useState(() => location.pathname + location.search);
   useEffect(() => { const f = () => setLoc(location.pathname + location.search); addEventListener('popstate', f); return () => removeEventListener('popstate', f); }, []);
+  // آخر صفحة داخلية زرتها: يستعيدها التطبيق عند فتحه من أيقونة الشاشة الرئيسية بعد أن يغلقه النظام (انظر LaunchRestore)
+  useEffect(() => { const p = loc.split('?')[0]; if (['/', '/login', '/register', '/account'].includes(p)) return; try { localStorage.setItem('ws_last', loc); } catch {} }, [loc]);
   const go = useCallback((to: string, replace = false) => { (replace ? history.replaceState : history.pushState).call(history, null, '', to); setLoc(to); window.scrollTo(0, 0); }, []);
   const [p, s] = loc.split('?');
   const v = useMemo(() => ({ path: p, search: new URLSearchParams(s || ''), go }), [loc, go]);
