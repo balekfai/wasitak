@@ -240,8 +240,8 @@ export function OrderDetail({ id }: { id: string }) {
 // ================= الحساب =================
 export function Account() {
   const { me, refresh } = useMe(); const { go } = useRoute();
-  useEffect(() => { if (me && !me.user) go('/login', true); }, [me]);
-  const u = me?.user; if (!u) return <Loading />;
+  useEffect(() => { if (me && !me.user) go('/login', true); }, [me]);   // تحويل غير المشتري للوحته يتم في LaunchRestore (main.tsx)
+  const u = me?.user; if (!u || homeFor(u) !== '/') return <Loading />;
   return <div className="auth stack"><h1>حسابي</h1><div className="card stack"><div><span className="muted">الاسم:</span> <b>{u.full_name}</b></div><div><span className="muted">الهاتف:</span> <b className="num" dir="ltr">{u.phone}</b></div>
     {u.is_demo && <span className="badge warn">حساب تجريبي معزول</span>}
     <Link href="/orders" className="btn secondary">طلباتي</Link>
